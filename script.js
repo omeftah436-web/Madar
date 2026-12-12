@@ -70,3 +70,40 @@ function ensureDemoData(){
  save();
 }
 document.addEventListener('DOMContentLoaded',()=>{if(!$('saveState'))return;ensureDemoData();if(localStorage.getItem(KEY))$('saveState').textContent='✓ الحفظ المحلي جاهز'});
+
+/* Supabase password recovery flow */
+if(window.madarSupabase){
+ window.madarSupabase.auth.onAuthStateChange((event,session)=>{
+  if(event==='PASSWORD_RECOVERY' && session){
+   show('passwordReset');
+  }
+ });
+}
+const passwordResetForm=$('passwordResetForm');
+if(passwordResetForm){
+ passwordResetForm.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const f=new FormData(e.currentTarget);
+  const password=String(f.get('password')||'');
+  const confirmPassword=String(f.get('confirmPassword')||'');
+  const errorBox=$('passwordResetError');
+  const button=e.currentTarget.querySelector('button[type="submit"]');
+  errorBox.textContent='';
+  if(password.length<8){errorBox.textContent='كلمة المرور يجب أن تكون 8 أحرف على الأقل.';return;}
+  if(password!==confirmPassword){errorBox.textContent='كلمتا المرور غير متطابقتين.';return;}
+  button.disabled=true;button.textContent='جارٍ حفظ كلمة المرور...';
+  try{
+   if(!window.madarSupabase)throw new Error('تعذر الاتصال بقاعدة البيانات.');
+   const {error}=await window.madarSupabase.auth.updateUser({password});
+   if(error)throw error;
+   await window.madarSupabase.auth.signOut();
+   show('portal');
+   toast('تم تغيير كلمة المرور بنجاح. يمكنكِ تسجيل الدخول الآن.');
+  }catch(err){
+   errorBox.textContent=err.message||'تعذر تغيير كلمة المرور. اطلبي رابط استعادة جديداً.';
+  }finally{
+   button.disabled=false;button.textContent='حفظ كلمة المرور الجديدة';
+  }
+ });
+}
+
