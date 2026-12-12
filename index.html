@@ -2,118 +2,71 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>مَدار | نظام الإدارة المدرسية</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>مَدار | نظام الإدارة المدرسية الذكي</title>
+  <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
 
-<header class="header">
-    <div class="brand">
-        <div class="logo">م</div>
-        <div>
-            <h1>مَــــدار</h1>
-            <span>نظام الإدارة المدرسية الذكي</span>
-        </div>
+  <header class="header">
+    <div class="logo">مَــــدار</div>
+    <p>نظام الإدارة المدرسية الذكي</p>
+  </header>
+
+  <main class="welcome">
+    <div class="welcome-icon">✦</div>
+    <h1>مرحباً بك في مَدار</h1>
+    <p class="intro">
+      منصتك المدرسية الذكية، حيث تلتقي الإدارة بالتعليم
+      وتتكامل المدرسة والأسرة لصناعة مستقبل أفضل.
+    </p>
+
+    <h2>كيف تود الدخول؟</h2>
+    <p class="choose">اختر نوع حسابك للمتابعة</p>
+
+    <div class="login-options">
+
+      <button class="login-card" onclick="showLogin('teacher')">
+        <span class="card-icon">🎓</span>
+        <strong>أنا معلم</strong>
+        <small>إدارة الفصول والحضور والدرجات والتوصيات</small>
+        <span class="arrow">←</span>
+      </button>
+
+      <button class="login-card" onclick="showLogin('parent')">
+        <span class="card-icon">👨‍👩‍👧</span>
+        <strong>أنا ولي أمر</strong>
+        <small>متابعة المستوى الدراسي والحضور والتقارير</small>
+        <span class="arrow">←</span>
+      </button>
+
     </div>
 
-    <div class="header-label">بوابتك التعليمية</div>
-</header>
+    <div id="loginMessage" class="login-message">
+      أنت شريك النجاح الأول، وبمشاركتك نصنع الفرق.
+    </div>
+  </main>
 
-<main>
+  <footer>
+    جميع الحقوق محفوظة © مَدار 2026
+  </footer>
 
-    <section class="hero">
-        <div class="hero-content">
-            <span class="welcome-label">أهلًا وسهلًا بكم في مَدار</span>
+  <script>
+    function showLogin(type) {
+      const message = document.getElementById("loginMessage");
 
-            <h2>مرحبًا بك، ولي الأمر الكريم</h2>
-
-            <p>
-                يسعدنا وجودك معنا، فأنت شريك أساسي في رحلة
-                أبنائنا التعليمية، وبالتعاون بين الأسرة والمدرسة
-                نصنع مستقبلًا أكثر إشراقًا.
-            </p>
-
-            <a href="#message" class="main-button">
-                اكتشف مَدار
-            </a>
-        </div>
-
-        <div class="hero-icon">🎓</div>
-    </section>
-
-    <section class="message" id="message">
-        <span class="section-label">رسالة مَدار إليك</span>
-
-        <h2>أنت شريك النجاح الأول</h2>
-
-        <p>
-            ولي الأمر الكريم، إن متابعة أبنائك والاهتمام
-            بتفاصيل رحلتهم التعليمية ليس مجرد واجب،
-            بل هو استثمار في مستقبلهم.
-        </p>
-
-        <p class="highlight">
-            فخلف كل طالب ناجح أسرة تؤمن به،
-            ومدرسة تسعى إلى تمكينه.
-        </p>
-    </section>
-
-    <section class="services">
-        <div class="section-heading">
-            <span class="section-label">خدماتنا</span>
-            <h2>كل ما يهم رحلتكم التعليمية</h2>
-            <p>منصة واحدة لتنظيم ومتابعة الشؤون المدرسية.</p>
-        </div>
-
-        <div class="service-grid">
-
-            <article class="service-card">
-                <div class="service-icon">📚</div>
-                <h3>المسيرة التعليمية</h3>
-                <p>متابعة المستوى الدراسي والتقدم التعليمي.</p>
-            </article>
-
-            <article class="service-card">
-                <div class="service-icon">📅</div>
-                <h3>الحضور والغياب</h3>
-                <p>الاطلاع على سجل الحضور والانتظام المدرسي.</p>
-            </article>
-
-            <article class="service-card">
-                <div class="service-icon">🏆</div>
-                <h3>الإنجازات والتميز</h3>
-                <p>متابعة إنجازات الأبناء وتشجيع طموحاتهم.</p>
-            </article>
-
-            <article class="service-card">
-                <div class="service-icon">🤝</div>
-                <h3>التواصل المدرسي</h3>
-                <p>تعزيز التعاون بين المدرسة والأسرة.</p>
-            </article>
-
-        </div>
-    </section>
-
-    <section class="inspiration">
-        <div class="quote-mark">“</div>
-        <h2>كل خطوة في التعليم تصنع حكاية نجاح.</h2>
-        <p>
-            ازرعوا في أبنائكم الثقة، وامنحوهم الدعم،
-            فالأحلام الكبيرة تبدأ بخطوات صغيرة.
-        </p>
-    </section>
-
-</main>
-
-<footer>
-    <h2>مَــــدار</h2>
-    <p>معًا نحو جيل واعٍ، مبدع، ومتميّز.</p>
-    <span>جميع الحقوق محفوظة © مَدار 2026</span>
-</footer>
+      if (type === "teacher") {
+        message.textContent =
+          "مرحباً بك أيها المعلم، بوابتك لإدارة فصلك تبدأ من هنا.";
+      } else {
+        message.textContent =
+          "مرحباً بك ولي الأمر الكريم، معاً نتابع رحلة أبنائنا نحو النجاح.";
+      }
+    }
+  </script>
 
 </body>
 </html>
+
 
