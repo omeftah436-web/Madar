@@ -43,7 +43,6 @@ create table if not exists public.students (
   full_name text not null,
   class_id uuid references public.school_classes(id) on delete set null,
   is_active boolean not null default true,
-  notes text,
   created_at timestamptz not null default now()
 );
 
