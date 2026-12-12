@@ -1,5 +1,5 @@
-/* إعدادات اتصال مَدار بسوبابيس
- * ضعي هنا المفتاح العام Publishable Key فقط.
+sb_publishable_QrF_WWIj3ZXk6v31gQkKFA_vcgQ_uAL/* إعدادات اتصال مَدار بسوبابيس
+ *Publishable Key فقط.
  * ممنوع وضع Secret Key أو Service Role Key في هذا الملف.
  */
 (function(){
