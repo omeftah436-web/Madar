@@ -1,384 +1,61 @@
-
-// ==================================
-// بيانات تجريبية لمَدار
-// ==================================
-
-const adminUsername = "admin";
-const adminPassword = "1234";
-
-const teachers = [
-    { name: "فوزية عريبي", subject: "الدراسات اللغوية والدراسات الأدبية", code: "1001" },
-    { name: "هاجر النسر", subject: "رياضيات", code: "1002" },
-    { name: "حنين الأحرش", subject: "تقنية معلومات", code: "1003" },
-    { name: "وصال الأحرش", subject: "إنجليزي", code: "1004" },
-    { name: "أمينة الزويك", subject: "الفيزياء والميكانيكا", code: "1005" },
-    { name: "خديجة الوافي", subject: "القرآن الكريم", code: "1006" },
-    { name: "نسرين كوديخة", subject: "التربية الإسلامية", code: "1007" },
-    { name: "ليلى الحنيش", subject: "كيمياء", code: "1008" },
-    { name: "نعيمة بالقائد", subject: "كيمياء", code: "1009" },
-    { name: "ليلى المهلهل", subject: "إحصاء", code: "1010" }
-];
-
-const students = Array.from(
-    { length: 15 },
-    (_, index) => ({
-        name: `طالبة ${index + 1}`,
-        absent: false
-    })
-);
-
-let currentTeacher = null;
-
-
-// ==================================
-// التنقل بين الصفحات
-// ==================================
-
-function hideAll() {
-    document.querySelectorAll(".page").forEach(page => {
-        page.classList.add("hidden");
-        page.classList.remove("active");
-    });
+/* Madar demo v1 — local browser storage only. Not secure for real student records. */
+const KEY='madar_demo_v1';
+const seedTeachers=[
+{id:'t1',name:'فوزية عريبي',subject:'الدراسات اللغوية والدراسات الأدبية',code:'1001',classes:'الثالث العلمي'},
+{id:'t2',name:'هاجر النسر',subject:'رياضيات',code:'1002',classes:'الثالث العلمي'},
+{id:'t3',name:'حنين الأحرش',subject:'تقنية معلومات',code:'1003',classes:'الثالث العلمي'},
+{id:'t4',name:'وصال الأحرش',subject:'إنجليزي',code:'1004',classes:'الثالث العلمي'},
+{id:'t5',name:'أمينة الزويك',subject:'الفيزياء والميكانيكا',code:'1005',classes:'الثالث العلمي'},
+{id:'t6',name:'خديجة الوافي',subject:'القرآن الكريم',code:'1006',classes:'الثالث العلمي'},
+{id:'t7',name:'نسرين كوديخة',subject:'التربية الإسلامية',code:'1007',classes:'الثالث العلمي'},
+{id:'t8',name:'ليلى الحنيش',subject:'كيمياء',code:'1008',classes:'الثالث العلمي'},
+{id:'t9',name:'نعيمة بالقائد',subject:'كيمياء',code:'1009',classes:'الثالث العلمي'},
+{id:'t10',name:'ليلى المهلهل',subject:'إحصاء',code:'1010',classes:'الثالث العلمي'}];
+const fresh=()=>({students:[],teachers:seedTeachers.map(x=>({...x})),attendance:{},grades:[],reports:[],recommendations:[],summons:[]});
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY));return x?{...fresh(),...x}:fresh()}catch(e){return fresh()}}
+let db=load(),role='',teacher=null,parent=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=p=>p+'_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db));$('saveState').textContent='✓ محفوظ على هذا الجهاز';return true}catch(e){toast('تعذر الحفظ المحلي؛ مساحة المتصفح قد تكون ممتلئة.');return false}}
+let toastTimer;
+function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2400)}
+function show(id){document.querySelectorAll('main').forEach(x=>x.classList.add('hidden'));$(id).classList.remove('hidden');window.scrollTo(0,0)}
+function home(){logout(false);show('home')}
+function login(r){role=r;const names={admin:'دخول الإدارة',teacher:'دخول المعلمة',parent:'بوابة ولي الأمر'};$('loginTitle').textContent=names[r];$('loginError').textContent='';let fields='';if(r==='admin')fields='<div class="field"><label>رمز الإدارة التجريبي</label><input name="pin" type="password" placeholder="أدخلي رمز التجربة" required></div>';if(r==='teacher')fields='<div class="field"><label>اسم المعلمة</label><input name="name" required></div><div class="field"><label>رمز المعلمة</label><input name="code" type="password" required></div>';if(r==='parent')fields='<div class="field"><label>رمز ولي الأمر للطالبة</label><input name="code" required placeholder="الرمز الذي أنشأته الإدارة"></div>';$('loginForm').innerHTML=fields+'<button class="btn primary" type="submit">متابعة</button>';show('login')}
+$('loginForm').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.currentTarget);if(role==='admin'){if(f.get('pin')!=='2468'){$('loginError').textContent='رمز التجربة غير صحيح.';return}show('admin');adminView('overview')}else if(role==='teacher'){const t=db.teachers.find(x=>x.name.trim()===String(f.get('name')).trim()&&x.code===String(f.get('code')).trim());if(!t){$('loginError').textContent='الاسم أو الرمز غير صحيح.';return}teacher=t;show('teacher');teacherView('grades')}else{const s=db.students.find(x=>x.parentCode===String(f.get('code')).trim());if(!s){$('loginError').textContent='الرمز غير موجود؛ راجعي الإدارة.';return}parent=s;show('parent');renderParent()}});
+function logout(go=true){teacher=null;parent=null;if(go)show('portal')}
+function head(t,d,btn=''){return '<div class="viewhead"><div><h1>'+t+'</h1><p>'+d+'</p></div>'+btn+'</div>'}
+function stat(t,n){return '<div class="stat"><span>'+t+'</span><b>'+n+'</b></div>'}
+function navActive(sel,attr,val){document.querySelectorAll(sel).forEach(b=>b.classList.toggle('active',b.getAttribute(attr)===val))}
+function adminView(v){navActive('#admin [data-view]','data-view',v);const r=$('adminContent');if(v==='overview'){r.innerHTML=head('مرحباً بكِ في مَدار','لوحة متابعة المدرسة التجريبية.')+'<div class="stats">'+stat('الطالبات',db.students.length)+stat('المعلمات',db.teachers.length)+stat('أيام الحضور',Object.keys(db.attendance).length)+stat('الاستدعاءات',db.summons.length)+'</div><div class="panel"><h2>الانطلاق السريع</h2><div class="quick"><button class="btn soft" onclick="adminView(\\'students\\')">إدارة الطالبات</button><button class="btn soft" onclick="adminView(\\'attendance\\')">الحضور والغياب</button><button class="btn soft" onclick="adminView(\\'teachers\\')">المعلمات</button><button class="btn soft" onclick="adminView(\\'reports\\')">التقارير</button></div></div><div class="panel"><h2>تذكير</h2><p class="muted">الحفظ محلي على هذا الجهاز والمتصفح فقط. استخدمي النسخ الاحتياطي باستمرار، ولا تدخلي بيانات شخصية حقيقية قبل ربط قاعدة بيانات آمنة.</p></div>'}
+if(v==='students')studentsView(r);if(v==='teachers')teachersView(r);if(v==='attendance')attendanceView(r);if(v==='summons')summonsView(r);if(v==='reports')reportsView(r);if(v==='backup')backupView(r)}
+function studentsView(r){r.innerHTML=head('سجل الطالبات','إضافة الطالبات وتعديل بياناتهن ورموز بوابة الأسرة.','<button class="btn primary" onclick="studentForm()">＋ إضافة طالبة</button>')+'<div class="panel"><div class="toolbar"><input id="sq" class="control" placeholder="بحث بالاسم..." oninput="filterStudents()"><select id="sc" class="control" onchange="filterStudents()"><option value="">كل الفصول</option>'+[...new Set(db.students.map(s=>s.className))].map(c=>'<option>'+esc(c)+'</option>').join('')+'</select></div><div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>الاسم</th><th>الفصل</th><th>رمز ولي الأمر</th><th>إجراءات</th></tr></thead><tbody id="studentRows"></tbody></table></div></div>';filterStudents()}
+function filterStudents(){const b=$('studentRows');if(!b)return;const q=($('sq').value||'').toLowerCase(),c=$('sc').value,list=db.students.filter(s=>s.name.toLowerCase().includes(q)&&(!c||s.className===c));b.innerHTML=list.length?list.map((s,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(s.name)+'</td><td>'+esc(s.className)+'</td><td><span class="badge">'+esc(s.parentCode)+'</span></td><td><div class="actions"><button class="mini" onclick="studentForm(\\''+s.id+'\\')">تعديل</button><button class="mini del" onclick="deleteStudent(\\''+s.id+'\\')">حذف</button></div></td></tr>').join(''):'<tr><td colspan="5" class="empty">لا توجد طالبات؛ أضيفي أول سجل.</td></tr>'}
+function modal(title,body){$('modal').innerHTML='<div class="modalbg" onclick="if(event.target===this)closeModal()"><section class="modalbox"><h2>'+title+'</h2>'+body+'</section></div>'}
+function closeModal(){$('modal').innerHTML=''}
+function studentForm(id=''){const s=db.students.find(x=>x.id===id)||{};modal(id?'تعديل بيانات طالبة':'إضافة طالبة','<form id="sf"><div class="field"><label>اسم الطالبة</label><input name="name" required value="'+esc(s.name||'')+'"></div><div class="field"><label>الفصل</label><input name="className" required value="'+esc(s.className||'الثالث العلمي')+'"></div><div class="field"><label>رقم القيد (اختياري)</label><input name="number" value="'+esc(s.number||'')+'"></div><div class="field"><label>رمز ولي الأمر التجريبي</label><input name="parentCode" required value="'+esc(s.parentCode||('M-'+Math.random().toString(10).slice(2,7)))+'"></div><div class="modalactions"><button class="btn primary">حفظ</button><button type="button" class="btn soft" onclick="closeModal()">إلغاء</button></div></form>');$('sf').onsubmit=e=>{e.preventDefault();const f=new FormData(e.currentTarget),d={name:f.get('name').trim(),className:f.get('className').trim(),number:f.get('number').trim(),parentCode:f.get('parentCode').trim()};if(db.students.some(x=>x.parentCode===d.parentCode&&x.id!==id)){toast('الرمز مستخدم لطالبة أخرى');return}if(id)Object.assign(s,d);else db.students.push({id:uid('s'),...d});save();closeModal();adminView('students');toast('تم حفظ بيانات الطالبة')}}
+function deleteStudent(id){if(!confirm('حذف سجل الطالبة؟'))return;db.students=db.students.filter(s=>s.id!==id);['grades','reports','recommendations'].forEach(k=>db[k]=db[k].filter(x=>x.studentId!==id));Object.keys(db.attendance).forEach(d=>db.attendance[d]=db.attendance[d].filter(x=>x!==id));save();adminView('students')}
+function teachersView(r){r.innerHTML=head('الكادر التعليمي','إضافة المعلمات وتحديد التخصص والفصل ورمز الدخول.','<button class="btn primary" onclick="teacherForm()">＋ إضافة معلمة</button>')+'<div class="panel"><div class="tablewrap"><table class="data"><thead><tr><th>المعلمة</th><th>التخصص</th><th>الفصول</th><th>رمز تجريبي</th><th>إجراءات</th></tr></thead><tbody>'+db.teachers.map(t=>'<tr><td>'+esc(t.name)+'</td><td>'+esc(t.subject)+'</td><td>'+esc(t.classes)+'</td><td>'+esc(t.code)+'</td><td><button class="mini" onclick="teacherForm(\\''+t.id+'\\')">تعديل</button> <button class="mini del" onclick="deleteTeacher(\\''+t.id+'\\')">حذف</button></td></tr>').join('')+'</tbody></table></div><p class="muted">رموز الدخول تجريبية فقط، وليست مصادقة آمنة.</p></div>'}
+function teacherForm(id=''){const t=db.teachers.find(x=>x.id===id)||{};modal(id?'تعديل معلمة':'إضافة معلمة','<form id="tf"><div class="field"><label>اسم المعلمة</label><input name="name" required value="'+esc(t.name||'')+'"></div><div class="field"><label>التخصص</label><input name="subject" required value="'+esc(t.subject||'')+'"></div><div class="field"><label>الفصول</label><input name="classes" value="'+esc(t.classes||'الثالث العلمي')+'"></div><div class="field"><label>رمز تجريبي</label><input name="code" required value="'+esc(t.code||'')+'"></div><div class="modalactions"><button class="btn primary">حفظ</button><button type="button" class="btn soft" onclick="closeModal()">إلغاء</button></div></form>');$('tf').onsubmit=e=>{e.preventDefault();const f=new FormData(e.currentTarget),d={name:f.get('name').trim(),subject:f.get('subject').trim(),classes:f.get('classes').trim(),code:f.get('code').trim()};if(id)Object.assign(t,d);else db.teachers.push({id:uid('t'),...d});save();closeModal();adminView('teachers')}}
+function deleteTeacher(id){if(!confirm('حذف المعلمة؟'))return;db.teachers=db.teachers.filter(t=>t.id!==id);save();adminView('teachers')}
+function attendanceView(r){const d=today(),a=db.attendance[d]||[];r.innerHTML=head('الحضور والغياب','كل الطالبات حاضرات افتراضياً؛ حددي الغائبات فقط.')+'<div class="panel"><div class="toolbar"><label class="muted">التاريخ</label><input class="control" type="date" id="adate" value="'+d+'" onchange="attendanceDateChanged()"></div><div id="attendanceList">'+attendanceList(d,a)+'</div><button class="btn primary" onclick="saveAttendance()">حفظ سجل الحضور</button> <button class="btn soft" onclick="print()">طباعة</button><div id="attSummary">'+attendanceSummary(d,a)+'</div></div>'}
+function attendanceList(d,a){return db.students.length?db.students.map(s=>'<label class="attendance"><b>'+esc(s.name)+' <small class="muted">· '+esc(s.className)+'</small></b><span><input type="checkbox" class="absent" value="'+s.id+'" '+(a.includes(s.id)?'checked':'')+'> غائبة</span></label>').join(''):'<div class="empty">أضيفي الطالبات أولاً.</div>'}
+function attendanceSummary(d,a){return '<div class="stats">'+stat('الإجمالي',db.students.length)+stat('الحاضرات',db.students.length-a.length)+stat('الغائبات',a.length)+'</div><p class="muted">سجل '+d+'</p>'}
+function attendanceDateChanged(){const d=$('adate').value,a=db.attendance[d]||[];$('attendanceList').innerHTML=attendanceList(d,a);$('attSummary').innerHTML=attendanceSummary(d,a)}
+function saveAttendance(){const d=$('adate').value;if(!d)return toast('حددي التاريخ');db.attendance[d]=[...document.querySelectorAll('.absent:checked')].map(x=>x.value);save();$('attSummary').innerHTML=attendanceSummary(d,db.attendance[d]);toast('تم حفظ سجل الحضور')}
+function summonsView(r){r.innerHTML=head('استدعاءات أولياء الأمور','إنشاء استدعاء محفوظ وقابل للطباعة.')+'<div class="panel"><form id="callForm"><div class="formgrid"><div class="field"><label>الطالبة</label><select name="studentId" required><option value="">اختاري الطالبة</option>'+db.students.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('')+'</select></div><div class="field"><label>التاريخ</label><input type="date" name="date" value="'+today()+'" required></div><div class="field"><label>سبب الاستدعاء</label><select name="reason" required><option value="">اختاري السبب</option><option>الغياب المتكرر</option><option>متابعة المستوى الدراسي</option><option>ملاحظة سلوكية</option><option>متابعة الحالة التعليمية</option><option>أمر إداري آخر</option></select></div><div class="field"><label>وقت الحضور</label><input name="time" placeholder="مثال: 10:00 صباحاً"></div><div class="field wide"><label>ملاحظات</label><textarea name="notes"></textarea></div></div><button class="btn primary">حفظ الاستدعاء</button></form></div><div class="panel"><h2>السجل</h2>'+(db.summons.slice().reverse().map(x=>'<div class="report"><b>'+esc(studentName(x.studentId))+' — '+esc(x.reason)+'</b><p>'+esc(x.date)+' · '+esc(x.time||'')+'<br>'+esc(x.notes||'لا توجد ملاحظات')+'</p><button class="mini" onclick="printCall(\\''+x.id+'\\')">طباعة</button></div>').join('')||'<div class="empty">لا توجد استدعاءات محفوظة.</div>')+'</div>';if($('callForm'))$('callForm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.currentTarget);db.summons.push({id:uid('c'),studentId:f.get('studentId'),date:f.get('date'),time:f.get('time'),reason:f.get('reason'),notes:f.get('notes')});save();adminView('summons');toast('تم حفظ الاستدعاء')}}
+function studentName(id){return db.students.find(s=>s.id===id)?.name||'طالبة'}
+function printCall(id){const x=db.summons.find(a=>a.id===id);if(!x)return;const w=window.open('','_blank');w.document.write('<html lang="ar" dir="rtl"><meta charset="utf-8"><body style="font-family:Arial;padding:40px;line-height:2"><center><h1>مَدار</h1><h2>استدعاء ولي أمر</h2></center><p>ولي أمر الطالبة: '+esc(studentName(x.studentId))+'</p><p>السبب: '+esc(x.reason)+'</p><p>التاريخ: '+esc(x.date)+' — '+esc(x.time||'')+'</p><p>ملاحظات: '+esc(x.notes||'لا توجد')+'</p><br><p>توقيع الإدارة: .....................　 ختم المدرسة: .....................</p><script>window.print()<\\/script></body></html>');w.document.close()}
+function reportsView(r){const absent=db.attendance[today()]||[];r.innerHTML=head('التقارير العامة','ملخص السجلات المدرسية.')+'<div class="stats">'+stat('الطالبات',db.students.length)+stat('غياب اليوم',absent.length)+stat('الدرجات',db.grades.length)+stat('التقارير والتوصيات',db.reports.length+db.recommendations.length)+'</div><div class="panel"><h2>ملخص الحضور</h2>'+(Object.keys(db.attendance).sort().reverse().map(d=>'<div class="report"><b>'+d+'</b><p>غائبات: '+db.attendance[d].length+' — حاضرات: '+(db.students.length-db.attendance[d].length)+'</p></div>').join('')||'<div class="empty">لا توجد سجلات حضور بعد.</div>')+'</div><div class="panel"><h2>أحدث التقارير التعليمية</h2>'+(db.reports.slice().reverse().slice(0,10).map(x=>'<div class="report"><b>'+esc(studentName(x.studentId))+' · '+esc(x.subject)+'</b><p>'+esc(x.text)+'</p></div>').join('')||'<div class="empty">لا توجد تقارير بعد.</div>')+'</div><button class="btn soft" onclick="print()">طباعة التقرير</button>'}
+function backupView(r){r.innerHTML=head('النسخ الاحتياطي','تصدير بيانات التجربة أو استعادة نسخة سابقة.')+'<div class="panel"><h2>تصدير نسخة احتياطية</h2><p class="muted">تنزيل جميع بيانات مَدار التجريبية في ملف JSON.</p><button class="btn primary" onclick="exportBackup()">تنزيل النسخة</button></div><div class="panel"><h2>استعادة نسخة</h2><div class="field"><input id="backupFile" type="file" accept=".json,application/json"></div><button class="btn soft" onclick="importBackup()">استعادة البيانات</button></div><div class="dangerbox"><b>إعادة ضبط البيانات</b><p class="muted">يحذف كل السجلات من هذا المتصفح.</p><button class="btn soft" onclick="resetAll()">مسح بيانات التجربة</button></div>'}
+function exportBackup(){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.href=u;a.download='madar-backup-'+today()+'.json';a.click();URL.revokeObjectURL(u)}
+function importBackup(){const f=$('backupFile').files[0];if(!f)return toast('اختاري ملف النسخة أولاً');const rd=new FileReader();rd.onload=()=>{try{const x=JSON.parse(rd.result);if(!Array.isArray(x.students)||!Array.isArray(x.teachers))throw Error();db={...fresh(),...x};save();adminView('overview');toast('تمت استعادة النسخة')}catch(e){toast('الملف غير صالح')}};rd.readAsText(f)}
+function resetAll(){if(!confirm('تأكيد حذف جميع بيانات التجربة؟'))return;db=fresh();save();adminView('overview');toast('تمت إعادة ضبط البيانات')}
+function teacherView(v){if(!teacher)return logout();navActive('#teacher [data-tview]','data-tview',v);const r=$('teacherContent'),mine=db.students.filter(s=>!s.className||!teacher.classes||s.className===teacher.classes||teacher.classes.split(/[،,]/).map(x=>x.trim()).includes(s.className));if(v==='grades'){r.innerHTML=head('إدخال الدرجات','المادة: '+esc(teacher.subject))+'<div class="panel"><form id="gradeForm"><div class="formgrid"><div class="field"><label>الطالبة</label><select name="studentId" required><option value="">اختاري الطالبة</option>'+mine.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('')+'</select></div><div class="field"><label>الفترة</label><select name="term"><option>الفترة الأولى</option><option>الفترة الثانية</option><option>الامتحان النهائي</option></select></div><div class="field"><label>الدرجة</label><input name="score" type="number" min="0" max="100" required></div><div class="field"><label>من</label><input name="max" type="number" min="1" value="100" required></div></div><button class="btn primary">حفظ الدرجة</button></form></div><div class="panel"><h2>الدرجات المسجلة</h2>'+gradeRows(db.grades.filter(g=>g.teacherId===teacher.id))+'</div>';if($('gradeForm'))$('gradeForm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.currentTarget),score=Number(f.get('score')),max=Number(f.get('max'));if(score>max)return toast('الدرجة أعلى من الدرجة النهائية');db.grades.push({id:uid('g'),studentId:f.get('studentId'),teacherId:teacher.id,subject:teacher.subject,term:f.get('term'),score,max,date:today()});save();teacherView('grades');toast('تم حفظ الدرجة')}}
+if(v==='reports'||v==='recommendations'){const isR=v==='reports',key=isR?'reports':'recommendations',title=isR?'تقارير الطالبات':'التوصيات التعليمية';r.innerHTML=head(title,isR?'اكتبي تقريراً تعليمياً واضحاً.':'أضيفي توصية عملية لدعم الطالبة.')+'<div class="panel"><form id="noteForm"><div class="field"><label>الطالبة</label><select name="studentId" required><option value="">اختاري الطالبة</option>'+mine.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('')+'</select></div>'+(isR?'<div class="field"><label>عنوان التقرير</label><input name="subject" required></div>':'')+'<div class="field"><label>'+(isR?'التقرير':'التوصية')+'</label><textarea name="text" required></textarea></div><button class="btn primary">حفظ</button></form></div><div class="panel"><h2>السجلات السابقة</h2>'+(db[key].filter(x=>x.teacherId===teacher.id).slice().reverse().map(x=>'<div class="report"><b>'+esc(studentName(x.studentId))+(x.subject?' · '+esc(x.subject):'')+'</b><p>'+esc(x.text)+'</p><small class="muted">'+x.date+'</small></div>').join('')||'<div class="empty">لا توجد سجلات بعد.</div>')+'</div>';if($('noteForm'))$('noteForm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.currentTarget);db[key].push({id:uid(isR?'r':'n'),studentId:f.get('studentId'),teacherId:teacher.id,subject:f.get('subject')||'',text:f.get('text'),date:today()});save();teacherView(v);toast('تم الحفظ')}}
 }
-
-function openPage(id) {
-    hideAll();
-
-    const page = document.getElementById(id);
-
-    if (page) {
-        page.classList.remove("hidden");
-        page.classList.add("active");
-        window.scrollTo(0, 0);
-    }
-}
-
-function openPortal() {
-    openPage("portalPage");
-}
-
-function goHome() {
-    openPage("homePage");
-}
-
-function backToPortal() {
-    openPage("portalPage");
-}
-
-function logout() {
-    currentTeacher = null;
-    openPage("portalPage");
-}
-
-
-// ==================================
-// اختيار الحساب
-// ==================================
-
-function showLogin(type) {
-    const pages = {
-        admin: "adminLogin",
-        teacher: "teacherLogin",
-        parent: "parentLogin"
-    };
-
-    if (pages[type]) {
-        openPage(pages[type]);
-    }
-}
-
-
-// ==================================
-// دخول الإدارة
-// ==================================
-
-function adminLoginNow() {
-    const name = document.getElementById("adminName").value.trim();
-    const password = document.getElementById("adminPassword").value;
-    const error = document.getElementById("adminError");
-
-    if (name === adminUsername && password === adminPassword) {
-        error.textContent = "";
-        openPage("adminDashboard");
-    } else {
-        error.textContent = "بيانات الدخول غير صحيحة. تحققي منها وحاولي مجدداً.";
-    }
-}
-
-
-// ==================================
-// دخول المعلمة
-// ==================================
-
-function teacherLoginNow() {
-    const name = document.getElementById("teacherName").value.trim();
-    const password = document.getElementById("teacherPassword").value;
-    const error = document.getElementById("teacherError");
-
-    const teacher = teachers.find(item =>
-        item.name === name && item.code === password
-    );
-
-    if (teacher) {
-        currentTeacher = teacher;
-
-        error.textContent = "";
-
-        document.getElementById("teacherWelcome").textContent =
-            `أهلاً بكِ أستاذة ${teacher.name}`;
-
-        openPage("teacherDashboard");
-    } else {
-        error.textContent = "الاسم أو رمز الدخول غير صحيح.";
-    }
-}
-
-
-// ==================================
-// دخول ولي الأمر
-// ==================================
-
-function parentLoginNow() {
-    const error = document.getElementById("parentError");
-
-    error.textContent =
-        "بوابة ولي الأمر قيد التجهيز، وسيتم ربطها برموز مدرسية آمنة في المرحلة القادمة.";
-}
-
-
-// ==================================
-// أقسام لوحة التحكم
-// ==================================
-function showSection(sectionId) {
-
-    document.querySelectorAll(".content-section").forEach(section => {
-        section.classList.add("hidden");
-    });
-
-    const selected = document.getElementById(sectionId);
-
-    if (selected) {
-        selected.classList.remove("hidden");
-        selected.scrollIntoView({
-            behavior: "smooth",
-            block: "start"
-        });
-    }
-}
-
-// ==================================
-// نظام الحضور والغياب
-// ==================================
-
-function renderAttendance() {
-    const list = document.getElementById("attendanceList");
-
-    if (!list) return;
-
-    list.innerHTML = "";
-
-    students.forEach((student, index) => {
-        const row = document.createElement("div");
-        row.className = "attendance-row";
-
-        const name = document.createElement("strong");
-        name.textContent = student.name;
-
-        const label = document.createElement("label");
-        label.className = "absence-label";
-
-        const checkbox = document.createElement("input");
-        checkbox.type = "checkbox";
-        checkbox.checked = student.absent;
-
-        checkbox.addEventListener("change", function () {
-            student.absent = checkbox.checked;
-            updateAttendanceCounts();
-        });
-
-        const text = document.createElement("span");
-        text.textContent = "غياب";
-
-        label.appendChild(checkbox);
-        label.appendChild(text);
-
-        row.appendChild(name);
-        row.appendChild(label);
-
-        list.appendChild(row);
-    });
-
-    updateAttendanceCounts();
-}
-
-function updateAttendanceCounts() {
-    const absent = students.filter(student => student.absent).length;
-    const present = students.length - absent;
-
-    document.getElementById("totalStudents").textContent = students.length;
-    document.getElementById("presentCount").textContent = present;
-    document.getElementById("absentCount").textContent = absent;
-}
-
-function saveAttendance() {
-    const date = document.getElementById("attendanceDate").value;
-    const message = document.getElementById("attendanceMessage");
-
-    if (!date) {
-        message.textContent = "يرجى تحديد تاريخ الحضور أولاً.";
-        return;
-    }
-
-    const absentStudents = students
-        .filter(student => student.absent)
-        .map(student => student.name);
-
-    message.textContent =
-        `تم تجهيز سجل تجريبي بتاريخ ${date}. عدد الغائبات: ${absentStudents.length}.`;
-
-    console.log("سجل الحضور التجريبي:", {
-        date: date,
-        absentStudents: absentStudents
-    });
-}
-
-// تجهيز السجل عند فتح الصفحة
-const attendanceButton = document.querySelector(
-    '[onclick="showSection(\'attendanceSection\')"]'
-);
-
-if (attendanceButton) {
-    attendanceButton.addEventListener("click", renderAttendance);
-}
-
-function prepareSummons() {
-    const select = document.getElementById("summonsStudent");
-
-    if (!select) return;
-
-    select.innerHTML = '<option value="">اختاري الطالبة</option>';
-
-    students.forEach(student => {
-        const option = document.createElement("option");
-        option.value = student.name;
-        option.textContent = student.name;
-        select.appendChild(option);
-    });
-}
-
-function createSummons() {
-    const student = document.getElementById("summonsStudent").value;
-    const reason = document.getElementById("summonsReason").value;
-    const date = document.getElementById("summonsDate").value;
-    const notes = document.getElementById("summonsNotes").value.trim();
-
-    const message = document.getElementById("summonsMessage");
-    const preview = document.getElementById("summonsPreview");
-
-    if (!student || !reason || !date) {
-        message.textContent = "يرجى اختيار الطالبة والسبب والتاريخ.";
-        preview.classList.add("hidden");
-        return;
-    }
-
-    document.getElementById("previewStudent").textContent =
-        "ولي أمر الطالبة: " + student;
-
-    document.getElementById("previewReason").textContent =
-        "سبب الاستدعاء: " + reason;
-
-    document.getElementById("previewDate").textContent =
-        "نرجو الحضور بتاريخ: " + date;
-
-    document.getElementById("previewNotes").textContent =
-        "ملاحظات: " + (notes || "لا توجد ملاحظات إضافية");
-
-    preview.classList.remove("hidden");
-    message.textContent = "تم إنشاء معاينة الاستدعاء بنجاح.";
-}
-
-function showSection(sectionId) {
-    document.querySelectorAll(".content-section").forEach(section => {
-        section.classList.add("hidden");
-    });
-
-    const selected = document.getElementById(sectionId);
-
-    if (selected) {
-        selected.classList.remove("hidden");
-
-        if (sectionId === "summonsSection") {
-            prepareSummons();
-        }
-
-        if (sectionId === "attendanceSection") {
-            renderAttendance();
-        }
-
-        selected.scrollIntoView({
-            behavior: "smooth",
-            block: "start"
-        });
-    }
-}
-
-// ==================================
-// سجل الطالبات والمعلمات
-// ==================================
-
-function renderStudents() {
-    const table = document.getElementById("studentsTable");
-    const total = document.getElementById("studentTotal");
-
-    if (!table) return;
-
-    table.innerHTML = "";
-
-    students.forEach((student, index) => {
-        const row = document.createElement("tr");
-
-        const values = [
-            index + 1,
-            student.name,
-            "الثالث العلمي",
-            "مسجلة تجريبياً"
-        ];
-
-        values.forEach(value => {
-            const cell = document.createElement("td");
-            cell.textContent = value;
-            row.appendChild(cell);
-        });
-
-        table.appendChild(row);
-    });
-
-    if (total) total.textContent = students.length;
-}
-
-function renderTeachers() {
-    const table = document.getElementById("teachersTable");
-
-    if (!table) return;
-
-    table.innerHTML = "";
-
-    teachers.forEach((teacher, index) => {
-        const row = document.createElement("tr");
-
-        const values = [
-            index + 1,
-            teacher.name,
-            teacher.subject,
-            "الثالث العلمي"
-        ];
-
-        values.forEach(value => {
-            const cell = document.createElement("td");
-            cell.textContent = value;
-            row.appendChild(cell);
-        });
-
-        table.appendChild(row);
-    });
-}
+function gradeRows(list){return list.length?'<div class="tablewrap"><table class="data"><thead><tr><th>الطالبة</th><th>الفترة</th><th>الدرجة</th><th>المادة</th><th>التاريخ</th></tr></thead><tbody>'+list.slice().reverse().map(g=>'<tr><td>'+esc(studentName(g.studentId))+'</td><td>'+esc(g.term)+'</td><td>'+g.score+' / '+g.max+'</td><td>'+esc(g.subject)+'</td><td>'+g.date+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">لا توجد درجات مسجلة بعد.</div>'}
+function renderParent(){const s=parent;if(!s)return;$('parentTitle').textContent='مرحباً بولي أمر '+s.name;$('parentContent').innerHTML='<div class="stats">'+stat('الفصل',esc(s.className))+stat('عدد الدرجات',db.grades.filter(g=>g.studentId===s.id).length)+'</div><div class="panel"><h2>الدرجات</h2>'+gradeRows(db.grades.filter(g=>g.studentId===s.id))+'</div><div class="panel"><h2>الحضور والغياب</h2>'+(Object.entries(db.attendance).sort((a,b)=>b[0].localeCompare(a[0])).map(([d,a])=>'<div class="report"><b>'+d+'</b><p>'+(a.includes(s.id)?'<span style="color:#bd596b">غياب مسجل</span>':'<span style="color:#548b69">حضور</span>')+'</p></div>').join('')||'<div class="empty">لا توجد سجلات حضور بعد.</div>')+'</div><div class="panel"><h2>تقارير المعلمات</h2>'+(db.reports.filter(x=>x.studentId===s.id).slice().reverse().map(x=>'<div class="report"><b>'+esc(x.subject)+'</b><p>'+esc(x.text)+'</p><small class="muted">'+x.date+'</small></div>').join('')||'<div class="empty">لا توجد تقارير.</div>')+'</div><div class="panel"><h2>التوصيات</h2>'+(db.recommendations.filter(x=>x.studentId===s.id).slice().reverse().map(x=>'<div class="report"><p>'+esc(x.text)+'</p><small class="muted">'+x.date+'</small></div>').join('')||'<div class="empty">لا توجد توصيات.</div>')+'</div><div class="panel"><h2>استدعاءات الأسرة</h2>'+(db.summons.filter(x=>x.studentId===s.id).slice().reverse().map(x=>'<div class="report"><b>'+esc(x.reason)+'</b><p>'+esc(x.date)+' · '+esc(x.time||'')+'<br>'+esc(x.notes||'')+'</p></div>').join('')||'<div class="empty">لا توجد استدعاءات.</div>')+'</div>'}
+document.addEventListener('DOMContentLoaded',()=>{if(!$('saveState'))return;if(localStorage.getItem(KEY))$('saveState').textContent='✓ الحفظ المحلي جاهز'});
