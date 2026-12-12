@@ -1,0 +1,41 @@
+
+name: نشر موقع مدار
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: تحميل ملفات المشروع
+        uses: actions/checkout@v4
+
+      - name: إعداد صفحات GitHub
+        uses: actions/configure-pages@v5
+
+      - name: تجهيز ملفات الموقع
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+      - name: نشر موقع مدار
+        id: deployment
+        uses: actions/deploy-pages@v4
