@@ -75,7 +75,7 @@ Deno.serve(async req => {
   }
 
   const action = p.action;
-  if (action !== "lookup" && action !== "save_grade") return reply({ error: "Unknown action." }, 400, c.headers);
+  if (action !== "lookup" && action !== "list_grades" && action !== "save_grade") return reply({ error: "Unknown action." }, 400, c.headers);
   const code = typeof p.code === "string" ? p.code.trim().toUpperCase() : "";
   const name = typeof p.name === "string" ? p.name.trim() : "";
   if (!/^[A-HJ-NP-Z2-9]{14}$/.test(code) || !name || name.length > 180)
@@ -112,6 +112,18 @@ Deno.serve(async req => {
     const classNames = new Map((classes ?? []).map(x => [x.id, x.name]));
     return reply({ success: true, teacher: { id: teacherRow.id, full_name: teacherRow.full_name, subject_id: teacherRow.subject_id, subject_name: subject?.name ?? "" },
       classes: (classes ?? []), students: (students ?? []).map(s => ({ id: s.id, full_name: s.full_name, student_no: s.student_no, class_id: s.class_id, class_name: classNames.get(s.class_id) ?? "" })) }, 200, c.headers);
+  }
+
+  if (action === "list_grades") {
+    const assignedSubjects = [...new Set((assignments ?? []).map(a => a.subject_id).filter(Boolean))];
+    if (!assignedSubjects.length || !(students ?? []).length) return reply({ success: true, grades: [] }, 200, c.headers);
+    const { data: grades, error: gradeError } = await service.from("grades")
+      .select("id,student_id,subject_id,term,assessment_name,score,max_score,created_at")
+      .eq("teacher_id", teacherRow.id).in("subject_id", assignedSubjects)
+      .in("student_id", (students ?? []).map(s => s.id))
+      .order("created_at", { ascending: false });
+    if (gradeError) return reply({ error: "تعذر تحميل الدرجات." }, 500, c.headers);
+    return reply({ success: true, grades: grades ?? [] }, 200, c.headers);
   }
 
   const studentId = p.student_id;
