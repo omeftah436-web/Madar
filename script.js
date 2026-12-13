@@ -208,13 +208,29 @@ async function issueTeacherCode(id){
  if(!confirm('إصدار رمز جديد للمعلمة '+t.full_name+'؟ سيُلغى أي رمز سابق.'))return;
  modal('إصدار رمز الدخول','<div class="panel"><p>جارٍ التحقق من صلاحية الإدارة وإصدار الرمز...</p></div>');
  try{
-  const {data,error}=await supabaseClient.functions.invoke('teacher-portal',{body:{action:'issue',teacher_id:id}});
+  const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
+  if(sessionError)throw new Error('تعذر قراءة جلسة الإدارة: '+sessionError.message);
+  const accessToken=sessionData?.session?.access_token;
+  if(!accessToken)throw new Error('انتهت جلسة الإدارة أو لم تعد مسجلة. سجّلي الخروج ثم الدخول مجدداً.');
+  const {data,error}=await supabaseClient.functions.invoke('teacher-portal',{
+   body:{action:'issue',teacher_id:id},
+   headers:{Authorization:'Bearer '+accessToken}
+  });
   if(error){
    let detail=error.message||'تعذر الاتصال بالدالة.';
-   try{if(error.context){const body=await error.context.json();if(body?.error)detail=body.error;}}catch{}
+   try{
+    if(error.context){
+     const body=await error.context.json();
+     if(body?.error)detail=body.error;
+     else if(body)detail+=' — '+JSON.stringify(body);
+    }
+   }catch{}
    throw new Error(detail);
   }
-  if(!data?.code)throw new Error(data?.error||'لم تُرجع الدالة رمزًا. تأكدي من نشر teacher-portal وتشغيل ترحيل قاعدة البيانات وإعداد الأسرار.');
+  if(!data?.code){
+   const keys=data&&typeof data==='object'?Object.keys(data).join(', '):String(data);
+   throw new Error(data?.error||('استجابة الدالة لا تحتوي على رمز. الحقول المستلمة: '+(keys||'لا توجد بيانات')+'. أرسلي هذه الرسالة للمطور.'));
+  }
   modal('رمز دخول المعلمة','<div class="panel"><p>هذا الرمز يظهر الآن مرة واحدة. انسخيه وسلّميه للمعلمة بطريقة آمنة.</p><div class="field"><input id="newTeacherCode" readonly value="'+esc(data.code)+'" style="font-size:22px;letter-spacing:2px;text-align:center"></div><div class="modalactions"><button class="btn primary" type="button" onclick="navigator.clipboard.writeText(document.getElementById(\'newTeacherCode\').value).then(()=>toast(\'تم نسخ الرمز\'))">نسخ الرمز</button><button class="btn soft" type="button" onclick="closeModal()">إغلاق</button></div></div>');
  }catch(err){
   modal('تعذر إصدار الرمز','<div class="panel"><p class="error">'+esc(err.message||'حدث خطأ غير معروف.')+'</p><p class="muted">إذا ظهر أن الدالة غير موجودة أو أن إعداد الخادم ناقص، فالدالة أو إعدادات Supabase لم تكتمل بعد.</p><div class="modalactions"><button class="btn primary" type="button" onclick="closeModal()">إغلاق</button></div></div>');
