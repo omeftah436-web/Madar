@@ -1,2 +1,5 @@
 [functions.parent-portal]
 verify_jwt = false
+
+[functions.teacher-portal]
+verify_jwt = false
