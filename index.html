@@ -22,6 +22,6 @@
 <div id="modal"></div><div id="toast" class="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="script.js"></script>
-<script>window.addEventListener("DOMContentLoaded",()=>{const splash=document.getElementById("afaqSplash");if(!splash)return;const dismiss=()=>{splash.classList.add("afaq-splash-hide");window.setTimeout(()=>splash.remove(),650)};window.setTimeout(dismiss,30000);});</script>
+<script>window.addEventListener("DOMContentLoaded",()=>{const splash=document.getElementById("afaqSplash");if(!splash)return;const dismiss=()=>{splash.classList.add("afaq-splash-hide");window.setTimeout(()=>splash.remove(),650)};window.setTimeout(dismiss,50000);});</script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));}</script>
 </body></html>
