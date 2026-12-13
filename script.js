@@ -318,10 +318,12 @@ async function teacherView(v){
    '<div class="panel"><form id="gradeForm"><div class="formgrid"><div class="field"><label>الطالبة</label><select name="studentId" required><option value="">اختاري الطالبة</option>'+mine.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('')+'</select></div><div class="field"><label>الفترة</label><select name="term"><option>الفترة الأولى</option><option>الفترة الثانية</option><option>الامتحان النهائي</option></select></div><div class="field"><label>الدرجة</label><input name="score" type="number" min="0" required></div><div class="field"><label>من</label><input name="max" type="number" min="1" value="100" required></div></div><button class="btn primary" type="submit">حفظ الدرجة</button></form></div><div class="panel"><h2>الدرجات المسجلة</h2><div id="teacherGradeRows" class="muted">جارٍ تحميل الدرجات...</div></div>';
   const list=$('teacherGradeRows');
   try{
-   const {data,error}=await supabaseClient.from('grades').select('id,student_id,subject_id,term,assessment_name,score,max_score,created_at').eq('teacher_id',teacher.id).order('created_at',{ascending:false});
+   const {data,error}=await supabaseClient.functions.invoke('teacher-portal',{body:{action:'list_grades',name:teacher.name,code:teacher.code}});
    if(error)throw error;
+   if(!data?.success)throw new Error(data?.error||'تعذر تحميل الدرجات');
    const studentNames=new Map(mine.map(x=>[x.id,x.name]));
-   list.innerHTML=data?.length?'<div class="tablewrap"><table class="data"><thead><tr><th>الطالبة</th><th>الفترة</th><th>التقييم</th><th>الدرجة</th></tr></thead><tbody>'+data.map(g=>'<tr><td>'+esc(studentNames.get(g.student_id)||'—')+'</td><td>'+esc(g.term||'—')+'</td><td>'+esc(g.assessment_name||'—')+'</td><td>'+esc(g.score)+' / '+esc(g.max_score)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">لا توجد درجات مسجلة بعد.</div>';
+   const grades=Array.isArray(data.grades)?data.grades:[];
+   list.innerHTML=grades.length?'<div class="tablewrap"><table class="data"><thead><tr><th>الطالبة</th><th>الفترة</th><th>التقييم</th><th>الدرجة</th></tr></thead><tbody>'+grades.map(g=>'<tr><td>'+esc(studentNames.get(g.student_id)||'—')+'</td><td>'+esc(g.term||'—')+'</td><td>'+esc(g.assessment_name||'—')+'</td><td>'+esc(g.score)+' / '+esc(g.max_score)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">لا توجد درجات مسجلة بعد.</div>';
   }catch(err){list.innerHTML='<span class="error">تعذر تحميل الدرجات: '+esc(err.message||'')+'</span>'}
   if($('gradeForm'))$('gradeForm').onsubmit=async e=>{
    e.preventDefault();const form=e.currentTarget,f=new FormData(form),score=Number(f.get('score')),max=Number(f.get('max'));
