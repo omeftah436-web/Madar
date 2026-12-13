@@ -21,3 +21,9 @@
 @media(prefers-reduced-motion:reduce){.splash-content,.splash-mark,.splash-dots i{animation:none}.afaq-splash{transition:none}}
 
 .splash-motto{max-width:340px;margin:12px auto 0;color:#a52a64;font-size:12px;font-weight:800;line-height:1.9;letter-spacing:.1px}
+
+.splash-poem{max-width:390px;margin:13px auto 0;text-align:center;color:#8d2454}
+.poem-name{font-size:17px;font-weight:900;color:#a91659;margin-bottom:7px}
+.poem-body{font-size:11px;font-weight:700;line-height:1.95;color:#8d4568}
+.poem-end{font-size:11px;font-weight:900;line-height:1.9;color:#a91659;margin-top:8px}
+@media(max-height:700px){.splash-content{padding:18px 18px}.splash-mark{width:100px;height:100px;border-radius:29px;margin-bottom:9px}.splash-title{font-size:49px}.splash-subtitle{font-size:14px}.splash-rule{margin:12px auto}.splash-poem{margin-top:7px}.poem-name{font-size:14px;margin-bottom:3px}.poem-body,.poem-end{font-size:10px;line-height:1.65}.splash-dots{margin-top:12px}}
