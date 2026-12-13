@@ -1,0 +1,2 @@
+[functions.parent-portal]
+verify_jwt = false
