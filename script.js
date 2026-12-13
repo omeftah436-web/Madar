@@ -342,12 +342,21 @@ async function saveAttendance(){
    if(existing){if(existing.status!==status)updates.push(supabaseClient.from('attendance_records').update({status}).eq('id',existing.id))}
    else inserts.push({student_id:student.id,attendance_date:d,status,recorded_by:userId});
   }
-  if(inserts.length){const {error}=await supabaseClient.from('attendance_records').insert(inserts);if(error)throw error}
-  for(const request of updates){const {error}=await request;if(error)throw error}
+  const allowedStatuses=new Set(['present','absent','late','excused']);
+  const invalidStatuses=inserts.filter(x=>!allowedStatuses.has(x.status));
+  if(invalidStatuses.length)throw new Error('قيمة حالة غير مسموحة قبل الإرسال: '+JSON.stringify(invalidStatuses.map(x=>x.status)));
+  if(inserts.length){
+   const {error}=await supabaseClient.from('attendance_records').insert(inserts).select('status');
+   if(error)throw Object.assign(error,{attendanceStage:'INSERT',attendanceStatuses:inserts.map(x=>x.status)});
+  }
+  for(const request of updates){const {error}=await request;if(error)throw Object.assign(error,{attendanceStage:'UPDATE'})}
   const {data,error}=await supabaseClient.from('attendance_records').select('id,student_id,attendance_date,status,notes,recorded_by').eq('attendance_date',d);if(error)throw error;attendanceRecordsCache=data||[];
   $('attendanceList').innerHTML=attendanceList(d,attendanceRecordsCache);$('attSummary').innerHTML=attendanceSummary(d,attendanceRecordsCache);
   toast('تم حفظ سجل الحضور في قاعدة البيانات');
- }catch(err){toast('تعذر حفظ الحضور: '+(err.message||'تحققي من الصلاحيات'))}
+ }catch(err){
+  const extra=[err.code?'رمز: '+err.code:'',err.attendanceStage?'العملية: '+err.attendanceStage:'',err.details?'تفاصيل: '+err.details:'',err.hint?'تلميح: '+err.hint:'',err.attendanceStatuses?'الحالات المرسلة: '+JSON.stringify(err.attendanceStatuses):''].filter(Boolean).join(' | ');
+  toast('تعذر حفظ الحضور: '+(err.message||'خطأ غير معروف')+(extra?' | '+extra:''));
+ }
  finally{if(button){button.disabled=false;button.textContent='حفظ سجل الحضور'}}
 }
 
