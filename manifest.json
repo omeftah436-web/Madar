@@ -1,0 +1,20 @@
+{
+  "name": "آفاق – النظام المدرسي",
+  "short_name": "آفاق",
+  "description": "منصة آفاق لإدارة المدرسة",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fff4f9",
+  "theme_color": "#d63384",
+  "icons": [
+    {
+      "src": "./icons/afaq-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
