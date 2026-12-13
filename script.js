@@ -321,9 +321,9 @@ async function attendanceView(r){
  }catch(err){$('attendanceList').innerHTML='<p class="error">تعذر تحميل الحضور: '+esc(err.message||'خطأ غير معروف')+'</p>'}
 }
 
-function attendanceList(d,records){return attendanceStudentsCache.length?attendanceStudentsCache.map(s=>{const row=records.find(x=>x.student_id===s.id);const absent=row?.status==='غائب';return '<label class="attendance"><b>'+esc(s.full_name)+'</b><span><input type="checkbox" class="absent" value="'+s.id+'" '+(absent?'checked':'')+'> غائبة</span></label>'}).join(''):'<div class="empty">لا توجد طالبات نشطات. أضيفي سجلات الطالبات أولاً.</div>'}
+function attendanceList(d,records){return attendanceStudentsCache.length?attendanceStudentsCache.map(s=>{const row=records.find(x=>x.student_id===s.id);const absent=row?.status==='absent';return '<label class="attendance"><b>'+esc(s.full_name)+'</b><span><input type="checkbox" class="absent" value="'+s.id+'" '+(absent?'checked':'')+'> غائبة</span></label>'}).join(''):'<div class="empty">لا توجد طالبات نشطات. أضيفي سجلات الطالبات أولاً.</div>'}
 
-function attendanceSummary(d,records){const total=attendanceStudentsCache.length,absent=attendanceStudentsCache.filter(s=>records.some(x=>x.student_id===s.id&&x.status==='غائب')).length;return '<div class="stats">'+stat('الإجمالي',total)+stat('الحاضرات',total-absent)+stat('الغائبات',absent)+'</div><p class="muted">سجل '+esc(d)+' — البيانات من قاعدة البيانات.</p>'}
+function attendanceSummary(d,records){const total=attendanceStudentsCache.length,absent=attendanceStudentsCache.filter(s=>records.some(x=>x.student_id===s.id&&x.status==='absent')).length;return '<div class="stats">'+stat('الإجمالي',total)+stat('الحاضرات',total-absent)+stat('الغائبات',absent)+'</div><p class="muted">سجل '+esc(d)+' — البيانات من قاعدة البيانات.</p>'}
 
 async function attendanceDateChanged(){const d=$('adate').value;if(!d)return;$('attendanceList').innerHTML='<p class="muted">جارٍ تحميل السجل...</p>';try{const {data,error}=await supabaseClient.from('attendance_records').select('id,student_id,attendance_date,status,notes,recorded_by').eq('attendance_date',d);if(error)throw error;attendanceRecordsCache=data||[];$('attendanceList').innerHTML=attendanceList(d,attendanceRecordsCache);$('attSummary').innerHTML=attendanceSummary(d,attendanceRecordsCache)}catch(err){$('attendanceList').innerHTML='<p class="error">تعذر تحميل السجل: '+esc(err.message||'')+'</p>'}}
 
@@ -337,7 +337,7 @@ async function saveAttendance(){
   const existingByStudent=new Map(attendanceRecordsCache.map(x=>[x.student_id,x]));
   const inserts=[],updates=[];
   for(const student of attendanceStudentsCache){
-   const status=absentIds.has(student.id)?'غائب':'حاضر';
+   const status=absentIds.has(student.id)?'absent':'present';
    const existing=existingByStudent.get(student.id);
    if(existing){if(existing.status!==status)updates.push(supabaseClient.from('attendance_records').update({status}).eq('id',existing.id))}
    else inserts.push({student_id:student.id,attendance_date:d,status,recorded_by:userId});
