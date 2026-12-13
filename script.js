@@ -143,11 +143,55 @@ async function teacherForm(id=''){
  };
 }
 async function deleteTeacher(id){const t=teachersCache.find(x=>x.id===id);if(!t)return;const active=!t.is_active;if(!confirm(active?'تفعيل سجل هذه المعلمة؟':'إيقاف سجل هذه المعلمة؟'))return;try{const {error}=await supabaseClient.from('teachers').update({is_active:active}).eq('id',id);if(error)throw error;toast(active?'تم تفعيل المعلمة':'تم إيقاف المعلمة');await teachersView(document.getElementById('adminContent'))}catch(err){toast('تعذر تحديث حالة المعلمة: '+(err.message||''))}}
-function attendanceView(r){const d=today(),a=db.attendance[d]||[];r.innerHTML=head('الحضور والغياب','كل الطالبات حاضرات افتراضياً؛ حددي الغائبات فقط.')+'<div class="panel"><div class="toolbar"><label class="muted">التاريخ</label><input class="control" type="date" id="adate" value="'+d+'" onchange="attendanceDateChanged()"></div><div id="attendanceList">'+attendanceList(d,a)+'</div><button class="btn primary" onclick="saveAttendance()">حفظ سجل الحضور</button> <button class="btn soft" onclick="print()">طباعة</button><div id="attSummary">'+attendanceSummary(d,a)+'</div></div>'}
-function attendanceList(d,a){return db.students.length?db.students.map(s=>'<label class="attendance"><b>'+esc(s.name)+' <small class="muted">· '+esc(s.className)+'</small></b><span><input type="checkbox" class="absent" value="'+s.id+'" '+(a.includes(s.id)?'checked':'')+'> غائبة</span></label>').join(''):'<div class="empty">أضيفي الطالبات أولاً.</div>'}
-function attendanceSummary(d,a){return '<div class="stats">'+stat('الإجمالي',db.students.length)+stat('الحاضرات',db.students.length-a.length)+stat('الغائبات',a.length)+'</div><p class="muted">سجل '+d+'</p>'}
-function attendanceDateChanged(){const d=$('adate').value,a=db.attendance[d]||[];$('attendanceList').innerHTML=attendanceList(d,a);$('attSummary').innerHTML=attendanceSummary(d,a)}
-function saveAttendance(){const d=$('adate').value;if(!d)return toast('حددي التاريخ');db.attendance[d]=[...document.querySelectorAll('.absent:checked')].map(x=>x.value);save();$('attSummary').innerHTML=attendanceSummary(d,db.attendance[d]);toast('تم حفظ سجل الحضور')}
+let attendanceStudentsCache=[],attendanceRecordsCache=[];
+async function attendanceView(r){
+ const d=today();
+ r.innerHTML=head('الحضور والغياب','تُحمّل سجلات الحضور من قاعدة بيانات آفاق.')+'<div class="panel"><div class="toolbar"><label class="muted">التاريخ</label><input class="control" type="date" id="adate" value="'+d+'" onchange="attendanceDateChanged()"></div><div id="attendanceList"><p class="muted">جارٍ تحميل الطالبات وسجل الحضور...</p></div><button class="btn primary" id="saveAttendanceBtn" onclick="saveAttendance()">حفظ سجل الحضور</button> <button class="btn soft" onclick="print()">طباعة</button><div id="attSummary"></div></div>';
+ if(!supabaseClient){$('attendanceList').innerHTML='<p class="error">خدمة قاعدة البيانات غير متاحة.</p>';return}
+ try{
+  const [studentsResult,recordsResult]=await Promise.all([
+   supabaseClient.from('students').select('id,full_name,class_id,is_active').eq('is_active',true).order('full_name'),
+   supabaseClient.from('attendance_records').select('id,student_id,attendance_date,status,notes,recorded_by').eq('attendance_date',d)
+  ]);
+  if(studentsResult.error)throw studentsResult.error;
+  if(recordsResult.error)throw recordsResult.error;
+  attendanceStudentsCache=studentsResult.data||[];
+  attendanceRecordsCache=recordsResult.data||[];
+  $('attendanceList').innerHTML=attendanceList(d,attendanceRecordsCache);
+  $('attSummary').innerHTML=attendanceSummary(d,attendanceRecordsCache);
+ }catch(err){$('attendanceList').innerHTML='<p class="error">تعذر تحميل الحضور: '+esc(err.message||'خطأ غير معروف')+'</p>'}
+}
+
+function attendanceList(d,records){return attendanceStudentsCache.length?attendanceStudentsCache.map(s=>{const row=records.find(x=>x.student_id===s.id);const absent=row?.status==='غائب';return '<label class="attendance"><b>'+esc(s.full_name)+'</b><span><input type="checkbox" class="absent" value="'+s.id+'" '+(absent?'checked':'')+'> غائبة</span></label>'}).join(''):'<div class="empty">لا توجد طالبات نشطات. أضيفي سجلات الطالبات أولاً.</div>'}
+
+function attendanceSummary(d,records){const total=attendanceStudentsCache.length,absent=attendanceStudentsCache.filter(s=>records.some(x=>x.student_id===s.id&&x.status==='غائب')).length;return '<div class="stats">'+stat('الإجمالي',total)+stat('الحاضرات',total-absent)+stat('الغائبات',absent)+'</div><p class="muted">سجل '+esc(d)+' — البيانات من قاعدة البيانات.</p>'}
+
+async function attendanceDateChanged(){const d=$('adate').value;if(!d)return;$('attendanceList').innerHTML='<p class="muted">جارٍ تحميل السجل...</p>';try{const {data,error}=await supabaseClient.from('attendance_records').select('id,student_id,attendance_date,status,notes,recorded_by').eq('attendance_date',d);if(error)throw error;attendanceRecordsCache=data||[];$('attendanceList').innerHTML=attendanceList(d,attendanceRecordsCache);$('attSummary').innerHTML=attendanceSummary(d,attendanceRecordsCache)}catch(err){$('attendanceList').innerHTML='<p class="error">تعذر تحميل السجل: '+esc(err.message||'')+'</p>'}}
+
+async function saveAttendance(){
+ const d=$('adate').value;if(!d)return toast('حددي التاريخ');
+ const button=$('saveAttendanceBtn');if(button){button.disabled=true;button.textContent='جارٍ الحفظ...'}
+ try{
+  const {data:userData,error:userError}=await supabaseClient.auth.getUser();if(userError)throw userError;
+  const userId=userData?.user?.id;if(!userId)throw new Error('انتهت جلسة الإدارة؛ سجّلي الدخول مجدداً.');
+  const absentIds=new Set([...document.querySelectorAll('.absent:checked')].map(x=>x.value));
+  const existingByStudent=new Map(attendanceRecordsCache.map(x=>[x.student_id,x]));
+  const inserts=[],updates=[];
+  for(const student of attendanceStudentsCache){
+   const status=absentIds.has(student.id)?'غائب':'حاضر';
+   const existing=existingByStudent.get(student.id);
+   if(existing){if(existing.status!==status)updates.push(supabaseClient.from('attendance_records').update({status}).eq('id',existing.id))}
+   else inserts.push({student_id:student.id,attendance_date:d,status,recorded_by:userId});
+  }
+  if(inserts.length){const {error}=await supabaseClient.from('attendance_records').insert(inserts);if(error)throw error}
+  for(const request of updates){const {error}=await request;if(error)throw error}
+  const {data,error}=await supabaseClient.from('attendance_records').select('id,student_id,attendance_date,status,notes,recorded_by').eq('attendance_date',d);if(error)throw error;attendanceRecordsCache=data||[];
+  $('attendanceList').innerHTML=attendanceList(d,attendanceRecordsCache);$('attSummary').innerHTML=attendanceSummary(d,attendanceRecordsCache);
+  toast('تم حفظ سجل الحضور في قاعدة البيانات');
+ }catch(err){toast('تعذر حفظ الحضور: '+(err.message||'تحققي من الصلاحيات'))}
+ finally{if(button){button.disabled=false;button.textContent='حفظ سجل الحضور'}}
+}
+
 function summonsView(r){r.innerHTML=head('استدعاءات أولياء الأمور','إنشاء استدعاء محفوظ وقابل للطباعة.')+'<div class="panel"><form id="callForm"><div class="formgrid"><div class="field"><label>الطالبة</label><select name="studentId" required><option value="">اختاري الطالبة</option>'+db.students.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('')+'</select></div><div class="field"><label>التاريخ</label><input type="date" name="date" value="'+today()+'" required></div><div class="field"><label>سبب الاستدعاء</label><select name="reason" required><option value="">اختاري السبب</option><option>الغياب المتكرر</option><option>متابعة المستوى الدراسي</option><option>ملاحظة سلوكية</option><option>متابعة الحالة التعليمية</option><option>أمر إداري آخر</option></select></div><div class="field"><label>وقت الحضور</label><input name="time" placeholder="مثال: 10:00 صباحاً"></div><div class="field wide"><label>ملاحظات</label><textarea name="notes"></textarea></div></div><button class="btn primary">حفظ الاستدعاء</button></form></div><div class="panel"><h2>السجل</h2>'+(db.summons.slice().reverse().map(x=>'<div class="report"><b>'+esc(studentName(x.studentId))+' — '+esc(x.reason)+'</b><p>'+esc(x.date)+' · '+esc(x.time||'')+'<br>'+esc(x.notes||'لا توجد ملاحظات')+'</p><button class="mini" onclick="printCall(\''+x.id+'\')">طباعة</button></div>').join('')||'<div class="empty">لا توجد استدعاءات محفوظة.</div>')+'</div>';if($('callForm'))$('callForm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.currentTarget);db.summons.push({id:uid('c'),studentId:f.get('studentId'),date:f.get('date'),time:f.get('time'),reason:f.get('reason'),notes:f.get('notes')});save();adminView('summons');toast('تم حفظ الاستدعاء')}}
 function studentName(id){return db.students.find(s=>s.id===id)?.name||'طالبة'}
 function printCall(id){const x=db.summons.find(a=>a.id===id);if(!x)return;const w=window.open('','_blank');w.document.write('<html lang="ar" dir="rtl"><meta charset="utf-8"><body style="font-family:Arial;padding:40px;line-height:2"><center><h1>آفاق</h1><h2>استدعاء ولي أمر</h2></center><p>ولي أمر الطالبة: '+esc(studentName(x.studentId))+'</p><p>السبب: '+esc(x.reason)+'</p><p>التاريخ: '+esc(x.date)+' — '+esc(x.time||'')+'</p><p>ملاحظات: '+esc(x.notes||'لا توجد')+'</p><br><p>توقيع الإدارة: .....................　 ختم المدرسة: .....................</p><script>window.print()<\\/script></body></html>');w.document.close()}
