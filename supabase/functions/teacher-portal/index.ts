@@ -45,14 +45,18 @@ Deno.serve(async req => {
   if (p.action === "issue" || p.action === "revoke") {
     const auth = req.headers.get("Authorization") ?? "";
     if (!auth.startsWith("Bearer ")) return reply({ error: "Admin sign-in required." }, 401, c.headers);
-    const userClient = createClient(URL, ANON, {
-      global: { headers: { Authorization: auth } },
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-    const { data: u, error: ue } = await userClient.auth.getUser();
-    if (ue || !u.user) return reply({ error: "Invalid admin session." }, 401, c.headers);
-    const { data: admin, error: re } = await userClient.rpc("is_admin");
-    if (re || admin !== true) return reply({ error: "Admin access required." }, 403, c.headers);
+    const token = auth.slice("Bearer ".length).trim();
+    if (!token) return reply({ error: "Admin sign-in required." }, 401, c.headers);
+    const { data: u, error: ue } = await service.auth.getUser(token);
+    if (ue || !u.user) return reply({ error: "Invalid admin session: " + (ue?.message ?? "user not found") }, 401, c.headers);
+    const { data: adminProfile, error: profileError } = await service
+      .from("profiles")
+      .select("role,is_active")
+      .eq("id", u.user.id)
+      .maybeSingle();
+    if (profileError) return reply({ error: "Could not verify admin profile: " + profileError.message }, 500, c.headers);
+    if (!adminProfile || adminProfile.role !== "admin" || adminProfile.is_active !== true)
+      return reply({ error: "Admin access required for this signed-in account." }, 403, c.headers);
     if (!uuid(p.teacher_id)) return reply({ error: "Invalid teacher." }, 400, c.headers);
     const teacherId = String(p.teacher_id);
     const { data: t, error: te } = await service.from("teachers")
