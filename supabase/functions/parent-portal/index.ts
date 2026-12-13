@@ -99,7 +99,7 @@ Deno.serve(async (req) => {
     if (studentError || !student) return json({ error: "Active student not found." }, 404, c.headers);
 
     const code = generateCode();
-    const codeHash = await hmac(code);
+    const codeHash = await hmac("code:" + code);
     const { error } = await service.from("parent_access_codes").upsert({
       student_id: studentId,
       code_hash: codeHash,
