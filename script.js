@@ -46,9 +46,40 @@ function logout(go=true){teacher=null;parent=null;if(role==='admin'&&supabaseCli
 function head(t,d,btn=''){return '<div class="viewhead"><div><h1>'+t+'</h1><p>'+d+'</p></div>'+btn+'</div>'}
 function stat(t,n){return '<div class="stat"><span>'+t+'</span><b>'+n+'</b></div>'}
 function navActive(sel,attr,val){document.querySelectorAll(sel).forEach(b=>b.classList.toggle('active',b.getAttribute(attr)===val))}
-function adminView(v){navActive('#admin [data-view]','data-view',v);const r=$('adminContent');if(v==='overview'){r.innerHTML=head('مرحباً بكِ في آفاق','لوحة متابعة المدرسة التجريبية.')+'<div class="stats">'+stat('الطالبات',db.students.length)+stat('المعلمات',db.teachers.length)+stat('أيام الحضور',Object.keys(db.attendance).length)+stat('الاستدعاءات',db.summons.length)+'</div><div class="panel"><h2>الانطلاق السريع</h2><div class="quick"><button class="btn soft" onclick="adminView(\'students\')">إدارة الطالبات</button><button class="btn soft" onclick="adminView(\'attendance\')">الحضور والغياب</button><button class="btn soft" onclick="adminView(\'teachers\')">المعلمات</button><button class="btn soft" onclick="adminView(\'reports\')">التقارير</button></div></div><div class="panel"><h2>تذكير</h2><p class="muted">الحفظ محلي على هذا الجهاز والمتصفح فقط. استخدمي النسخ الاحتياطي باستمرار، ولا تدخلي بيانات شخصية حقيقية قبل ربط قاعدة بيانات آمنة.</p></div>'}
-if(v==='classes')classesView(r);if(v==='students')studentsView(r);if(v==='teachers')teachersView(r);if(v==='attendance')attendanceView(r);if(v==='grades')adminGradesView(r);if(v==='results')resultsComingSoon(r);if(v==='summons')summonsView(r);if(v==='reports')reportsView(r);if(v==='backup')backupView(r)}
-
+async function adminView(v){
+ navActive('#admin [data-view]','data-view',v);
+ const r=$('adminContent');
+ if(v==='overview'){
+  r.innerHTML=head('مرحباً بكِ في آفاق','جارٍ تحميل مؤشرات المدرسة من قاعدة البيانات...')+'<div class="panel"><p class="muted">يتم التحقق من الاتصال بقاعدة البيانات.</p></div>';
+  try{
+   if(!supabaseClient)throw new Error('خدمة قاعدة البيانات غير متاحة.');
+   const [students,teachers,grades,attendance]=await Promise.all([
+    supabaseClient.from('students').select('id',{count:'exact',head:true}).eq('is_active',true),
+    supabaseClient.from('teachers').select('id',{count:'exact',head:true}).eq('is_active',true),
+    supabaseClient.from('grades').select('id',{count:'exact',head:true}),
+    supabaseClient.from('attendance_records').select('attendance_date')
+   ]);
+   for(const x of [students,teachers,grades,attendance])if(x.error)throw x.error;
+   const attendanceDays=new Set((attendance.data||[]).map(x=>x.attendance_date).filter(Boolean)).size;
+   r.innerHTML=head('مرحباً بكِ في آفاق','مؤشرات مباشرة من قاعدة بيانات المدرسة.')+
+    '<div class="stats">'+stat('الطالبات النشطات',students.count??0)+stat('المعلمات النشطات',teachers.count??0)+stat('أيام الحضور المسجلة',attendanceDays)+stat('الدرجات المسجلة',grades.count??0)+'</div>'+
+    '<div class="panel"><h2>الانطلاق السريع</h2><div class="quick"><button class="btn soft" onclick="adminView(\'students\')">إدارة الطالبات</button><button class="btn soft" onclick="adminView(\'attendance\')">الحضور والغياب</button><button class="btn soft" onclick="adminView(\'teachers\')">المعلمات</button><button class="btn soft" onclick="adminView(\'grades\')">الدرجات</button><button class="btn soft" onclick="adminView(\'reports\')">التقارير</button></div></div>'+
+    '<div class="panel"><h2>حالة البيانات</h2><p class="muted">الأرقام أعلاه مقروءة مباشرة من Supabase وتتحدث عند فتح لوحة الإدارة. الاستدعاءات والتقارير والتوصيات لم تُنقل بعد بالكامل من التخزين المحلي.</p></div>';
+  }catch(err){
+   r.innerHTML=head('لوحة الإدارة','تعذر تحميل المؤشرات المباشرة.')+'<div class="panel"><p class="error">'+esc(err.message||'حدث خطأ أثناء الاتصال بقاعدة البيانات.')+'</p><button class="btn soft" onclick="adminView(\'overview\')">إعادة المحاولة</button></div>';
+  }
+  return;
+ }
+ if(v==='classes')classesView(r);
+ if(v==='students')studentsView(r);
+ if(v==='teachers')teachersView(r);
+ if(v==='attendance')attendanceView(r);
+ if(v==='grades')adminGradesView(r);
+ if(v==='results')resultsComingSoon(r);
+ if(v==='summons')summonsView(r);
+ if(v==='reports')reportsView(r);
+ if(v==='backup')backupView(r);
+}
 function resultsComingSoon(r){r.innerHTML=head('حصاد آفاق — النتائج','مساحة مخصصة للنتائج الدراسية، وسيُستكمل تطويرها في مرحلة لاحقة.')+'<section class="result-hero"><div><span>✦ حصاد آفاق</span><h2>لكل جهدٍ ثمرة، ولكل طالبةٍ حكاية نجاح</h2><p>نعمل على إعداد هذه المساحة لتكون تجربة مميزة وواضحة عند اكتمال تطويرها.</p></div><div class="result-hero-mark">✧</div></section><div class="panel" style="text-align:center;padding:34px 22px"><div style="font-size:30px;color:#ad4777;margin-bottom:10px">❝</div><h2 style="color:#713653">«لكلِّ مجتهدٍ نصيب، ولكلِّ خطوةٍ صادقةٍ أثر.»</h2><p class="muted">قسم النتائج قيد التطوير، ولن تُعرض فيه درجات أو نتائج في الوقت الحالي.</p></div>'}
 
 let adminGradesCache=[];
