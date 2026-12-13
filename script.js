@@ -91,7 +91,7 @@ function studentForm(id=''){
 async function deleteStudent(id){if(!confirm('تعطيل سجل الطالبة؟ لن تُحذف بياناتها المرتبطة.'))return;try{const {error}=await supabaseClient.from('students').update({is_active:false}).eq('id',id);if(error)throw error;toast('تم تعطيل سجل الطالبة');await studentsView(document.getElementById('adminContent'))}catch(err){toast('تعذر تعطيل السجل: '+(err.message||''))}}
 let teachersCache=[];
 async function teachersView(r){
- r.innerHTML=head('الكادر التعليمي','إدارة بيانات المعلمات وربطهن بالمواد والفصول من قاعدة بيانات آفاق.','<button class="btn primary" onclick="teacherForm()">＋ إضافة معلمة</button>')+'<div class="panel"><p class="muted">جارٍ تحميل الكادر التعليمي...</p></div>';
+ r.innerHTML=head('الكادر التعليمي','إدارة بيانات المعلمات وربطهن بالمواد والفصول من قاعدة بيانات آفاق.','<button class="btn soft" onclick="subjectForm()">＋ إضافة مادة</button> <button class="btn primary" onclick="teacherForm()">＋ إضافة معلمة</button>')+'<div class="panel"><p class="muted">جارٍ تحميل الكادر التعليمي...</p></div>';
  if(!supabaseClient){r.innerHTML=head('الكادر التعليمي','تعذر الاتصال بقاعدة البيانات.')+'<div class="panel error">خدمة قاعدة البيانات غير متاحة.</div>';return}
  try{
   const [tr,su,cl,ar]=await Promise.all([
@@ -104,9 +104,22 @@ async function teachersView(r){
   teachersCache=tr.data||[];
   const subjects=su.data||[],classes=cl.data||[],assignments=ar.data||[];
   const sm=new Map(subjects.map(x=>[x.id,x.name])),cm=new Map(classes.map(x=>[x.id,x.name]));
-  r.innerHTML=head('الكادر التعليمي','إدارة بيانات المعلمات وربطهن بالمواد والفصول من قاعدة بيانات آفاق.','<button class="btn primary" onclick="teacherForm()">＋ إضافة معلمة</button>')+'<div class="panel"><div class="tablewrap"><table class="data"><thead><tr><th>المعلمة</th><th>رقم الموظفة</th><th>التخصص</th><th>الفصول المسندة</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>'+(teachersCache.length?teachersCache.map(t=>{const aa=assignments.filter(a=>a.teacher_id===t.id);const cls=[...new Set(aa.map(a=>cm.get(a.class_id)).filter(Boolean))];return '<tr><td>'+esc(t.full_name)+'</td><td>'+esc(t.employee_no||'—')+'</td><td>'+esc(sm.get(t.subject_id)||'غير محدد')+'</td><td>'+esc(cls.join('، ')||'لم تُسند فصول')+'</td><td>'+(t.is_active?'<span class="badge">نشطة</span>':'<span class="badge">موقوفة</span>')+'</td><td><div class="actions"><button class="mini" onclick="teacherForm(\''+t.id+'\')">تعديل</button><button class="mini del" onclick="deleteTeacher(\''+t.id+'\')">'+(t.is_active?'إيقاف':'تفعيل')+'</button></div></td></tr>'}).join(''):'<tr><td colspan="6" class="empty">لا توجد معلمات مسجلات في قاعدة البيانات.</td></tr>')+'</tbody></table></div><p class="muted">تُحفظ بيانات الكادر والتكليفات في Supabase. ربط حسابات دخول المعلمات سيأتي في مرحلة مستقلة وآمنة.</p></div>';
+  r.innerHTML=head('الكادر التعليمي','إدارة بيانات المعلمات وربطهن بالمواد والفصول من قاعدة بيانات آفاق.','<button class="btn soft" onclick="subjectForm()">＋ إضافة مادة</button> <button class="btn primary" onclick="teacherForm()">＋ إضافة معلمة</button>')+'<div class="panel"><div class="tablewrap"><table class="data"><thead><tr><th>المعلمة</th><th>رقم الموظفة</th><th>التخصص</th><th>الفصول المسندة</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>'+(teachersCache.length?teachersCache.map(t=>{const aa=assignments.filter(a=>a.teacher_id===t.id);const cls=[...new Set(aa.map(a=>cm.get(a.class_id)).filter(Boolean))];return '<tr><td>'+esc(t.full_name)+'</td><td>'+esc(t.employee_no||'—')+'</td><td>'+esc(sm.get(t.subject_id)||'غير محدد')+'</td><td>'+esc(cls.join('، ')||'لم تُسند فصول')+'</td><td>'+(t.is_active?'<span class="badge">نشطة</span>':'<span class="badge">موقوفة</span>')+'</td><td><div class="actions"><button class="mini" onclick="teacherForm(\''+t.id+'\')">تعديل</button><button class="mini del" onclick="deleteTeacher(\''+t.id+'\')">'+(t.is_active?'إيقاف':'تفعيل')+'</button></div></td></tr>'}).join(''):'<tr><td colspan="6" class="empty">لا توجد معلمات مسجلات في قاعدة البيانات.</td></tr>')+'</tbody></table></div><p class="muted">تُحفظ بيانات الكادر والتكليفات في Supabase. ربط حسابات دخول المعلمات سيأتي في مرحلة مستقلة وآمنة.</p></div>';
   window.teacherSubjects=subjects;window.teacherClasses=classes;window.teacherAssignments=assignments;
  }catch(err){r.innerHTML=head('الكادر التعليمي','تعذر تحميل البيانات.')+'<div class="panel"><p class="error">'+esc(err.message||'حدث خطأ أثناء الاتصال.')+'</p><p class="muted">تحققي من سياسات RLS والمنح لجداول teachers وsubjects وteacher_class_assignments.</p><button class="btn soft" onclick="teachersView(document.getElementById(\'adminContent\'))">إعادة المحاولة</button></div>'}
+}
+async function subjectForm(){
+ modal('إضافة مادة دراسية','<form id="subjectForm"><div class="field"><label>اسم المادة</label><input name="name" required maxlength="120" placeholder="مثال: الرياضيات"></div><div class="modalactions"><button class="btn primary" type="submit">حفظ المادة</button><button type="button" class="btn soft" onclick="closeModal()">إلغاء</button></div></form>');
+ $('subjectForm').onsubmit=async e=>{
+  e.preventDefault();const form=e.currentTarget,submit=form.querySelector('button[type="submit"]'),name=String(new FormData(form).get('name')).trim();
+  if(!name)return toast('اكتبي اسم المادة');
+  submit.disabled=true;submit.textContent='جارٍ الحفظ...';
+  try{
+   const {error}=await supabaseClient.from('subjects').insert({name,is_active:true});
+   if(error)throw error;
+   closeModal();toast('تمت إضافة المادة الدراسية');await teachersView(document.getElementById('adminContent'));
+  }catch(err){toast('تعذر إضافة المادة: '+(err.message||'تحققي من الصلاحيات أو وجود المادة مسبقاً'));submit.disabled=false;submit.textContent='حفظ المادة'}
+ };
 }
 async function teacherForm(id=''){
  const t=teachersCache.find(x=>x.id===id)||{};
