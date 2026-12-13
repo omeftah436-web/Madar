@@ -313,3 +313,13 @@ function ensureDemoData(){
  db.grades=db.students.flatMap((st,i)=>db.teachers.map((t,k)=>({id:'demo_g'+i+'_'+k,studentId:st.id,teacherId:t.id,subject:t.subject,term:'الفترة الأولى',score:Math.min(100,65+((i*7+k*5)%34)),max:100,date:today(),demo:true})));
  db.reports=db.students.slice(0,6).map((st,i)=>({id:'demo_r'+i,studentId:st.id,teacherId:db.teachers[i].id,subject:'متابعة المستوى الدراسي',text:['تُظهر الطالبة تفاعلاً جيداً وتحتاج إلى مواصلة التدريب.','مستوى جيد مع تحسن ملحوظ في أداء الواجبات.','يُنصح بمراجعة الدروس السابقة بانتظام.','مشاركة إيجابية داخل الصف مع فرصة لتعزيز الدقة.','تحتاج إلى تنظيم وقت المذاكرة ومتابعة التمارين.','أداء مشجع مع أهمية الاستمرار في المراجعة.'][i],date:today(),demo:true}));
  db.recommendations=db.students.slice(0,6).map((st,i)=>({id:'demo_n'+i,studentId:st.id,teacherId:db.teachers[i].id,text:['الاستمرار في حل تدريبات قصيرة بعد كل درس.','تخصيص وقت أسبوعي للمراجعة وحل الأسئلة.','المشاركة في الأنشطة الصفية لتعزيز الثقة.','التركيز على تنظيم خطوات الحل.','قراءة التعليمات جيداً قبل الإجابة.','المحافظة على مستوى الاجتهاد الحالي.'][i],date:today(),demo:true}));
+ db.attendance[today()]=['demo_s3'];
+ db.summons=[{id:'demo_c1',studentId:'demo_s3',date:today(),time:'10:00 صباحاً',reason:'متابعة المستوى الدراسي',notes:'استدعاء تجريبي للعرض فقط.',demo:true}];
+ save();
+}
+document.addEventListener('DOMContentLoaded',()=>{if(!$('saveState'))return;if(localStorage.getItem(KEY))$('saveState').textContent='✓ الحفظ المحلي جاهز'});
+
+let afaqInstallPrompt=null;
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();afaqInstallPrompt=event;const button=document.getElementById('installAfaq');if(button)button.hidden=false;});
+window.addEventListener('appinstalled',()=>{afaqInstallPrompt=null;const button=document.getElementById('installAfaq');if(button)button.hidden=true;toast('تم تثبيت آفاق بنجاح');});
+document.addEventListener('DOMContentLoaded',()=>{const button=document.getElementById('installAfaq');if(!button)return;button.addEventListener('click',async()=>{if(!afaqInstallPrompt){toast('إذا لم يظهر خيار التثبيت، افتحي قائمة المتصفح واختاري تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية.');return;}afaqInstallPrompt.prompt();await afaqInstallPrompt.userChoice;afaqInstallPrompt=null;button.hidden=true;});});
