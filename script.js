@@ -204,12 +204,21 @@ async function teachersView(r){
 async function issueTeacherCode(id){
  const t=teachersCache.find(x=>x.id===id);if(!t)return;
  if(!t.is_active)return toast('فعّلي المعلمة أولاً');
+ if(!supabaseClient)return toast('قاعدة البيانات غير متصلة؛ حدّثي الصفحة ثم أعيدي تسجيل الدخول.');
  if(!confirm('إصدار رمز جديد للمعلمة '+t.full_name+'؟ سيُلغى أي رمز سابق.'))return;
+ modal('إصدار رمز الدخول','<div class="panel"><p>جارٍ التحقق من صلاحية الإدارة وإصدار الرمز...</p></div>');
  try{
   const {data,error}=await supabaseClient.functions.invoke('teacher-portal',{body:{action:'issue',teacher_id:id}});
-  if(error)throw error;if(!data?.code)throw new Error(data?.error||'تعذر إصدار الرمز');
+  if(error){
+   let detail=error.message||'تعذر الاتصال بالدالة.';
+   try{if(error.context){const body=await error.context.json();if(body?.error)detail=body.error;}}catch{}
+   throw new Error(detail);
+  }
+  if(!data?.code)throw new Error(data?.error||'لم تُرجع الدالة رمزًا. تأكدي من نشر teacher-portal وتشغيل ترحيل قاعدة البيانات وإعداد الأسرار.');
   modal('رمز دخول المعلمة','<div class="panel"><p>هذا الرمز يظهر الآن مرة واحدة. انسخيه وسلّميه للمعلمة بطريقة آمنة.</p><div class="field"><input id="newTeacherCode" readonly value="'+esc(data.code)+'" style="font-size:22px;letter-spacing:2px;text-align:center"></div><div class="modalactions"><button class="btn primary" type="button" onclick="navigator.clipboard.writeText(document.getElementById(\'newTeacherCode\').value).then(()=>toast(\'تم نسخ الرمز\'))">نسخ الرمز</button><button class="btn soft" type="button" onclick="closeModal()">إغلاق</button></div></div>');
- }catch(err){toast(err.message||'تعذر إصدار الرمز')}
+ }catch(err){
+  modal('تعذر إصدار الرمز','<div class="panel"><p class="error">'+esc(err.message||'حدث خطأ غير معروف.')+'</p><p class="muted">إذا ظهر أن الدالة غير موجودة أو أن إعداد الخادم ناقص، فالدالة أو إعدادات Supabase لم تكتمل بعد.</p><div class="modalactions"><button class="btn primary" type="button" onclick="closeModal()">إغلاق</button></div></div>');
+ }
 }
 async function subjectForm(){
  modal('إضافة مادة دراسية','<form id="subjectForm"><div class="field"><label>اسم المادة</label><input name="name" required maxlength="120" placeholder="مثال: الرياضيات"></div><div class="modalactions"><button class="btn primary" type="submit">حفظ المادة</button><button type="button" class="btn soft" onclick="closeModal()">إلغاء</button></div></form>');
