@@ -147,3 +147,51 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  html{scroll-behavior:auto}
  *,*:before,*:after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
+
+
+/* Afaq — soft blush pink refinement */
+:root{
+ --pink:#d6a0b5;--dark:#986b80;--pale:#fbf1f5;--ink:#51434b;
+ --muted:#9b8992;--line:#f0e4e9;--bg:#fffafb;
+ --shadow:0 12px 34px rgba(150,105,126,.07);
+ --lilac:#f5eff4;--cream:#fff9f5;--rose-deep:#a87990;
+}
+body{
+ background:
+  radial-gradient(ellipse at 8% 4%,rgba(247,225,234,.34),transparent 34rem),
+  radial-gradient(ellipse at 94% 28%,rgba(249,236,241,.3),transparent 30rem),
+  #fffafb;
+ color:#51434b
+}
+.logo{background:linear-gradient(145deg,#e5bdcc,#c18da5);box-shadow:0 6px 16px #c18da520}
+.hero{background:linear-gradient(118deg,#fbf0f4 0%,#f8f1f4 62%,#fff9f4 100%);border-color:#f2e4e9;box-shadow:0 18px 48px rgba(150,105,126,.055)}
+.hero:before,.hero:after{border-color:#ead1dc}
+.primary{background:linear-gradient(135deg,#d6a2b7,#b9829c);box-shadow:0 8px 18px rgba(185,130,156,.18)}
+.primary:hover{box-shadow:0 11px 23px rgba(185,130,156,.22)}
+.soft{background:linear-gradient(135deg,#fbf2f5,#f7f1f5);border-color:#f1e5eb}
+.soft:hover{background:#f8edf2}
+.features article>span,.roles i{background:linear-gradient(145deg,#fcf2f5,#f7eff4);color:#b17b94}
+.sidebar nav button.active,.sidebar nav button:hover{background:linear-gradient(100deg,#fcf1f5,#f8f2f5);color:#a2748a;border-color:#f2e5eb}
+.sidebar nav button.active:before{background:#d3a1b5}
+.data th{background:linear-gradient(90deg,#fbf1f5,#f8f2f5);color:#987085}
+.mini{background:#f9edf2;color:#a2748a}
+.badge{background:#f7eff3;color:#987b8a}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:#d6aabd;box-shadow:0 0 0 3px rgba(214,170,189,.12)}
+.parenthead{background:linear-gradient(115deg,#fbf0f4,#f8f1f5 72%,#fff9f4);border-color:#f2e4e9}
+.result-hero{background:linear-gradient(120deg,#fcf1f5,#f8f2f6 72%,#fff9f3);border-color:#f1e4ea}
+.result-hero-mark{color:#bd8da3;box-shadow:0 10px 28px #bd8da312}
+.result-rank{background:#fbf0f4;color:#a97b91}
+.result-average strong{color:#b17f96}
+.result-progress i{background:linear-gradient(90deg,#e8c4d2,#c58da6)}
+.afaq-splash{background:radial-gradient(circle at 50% 34%,#fff 0,#fffafb 28%,transparent 60%),linear-gradient(140deg,#faeaf0 0%,#f8f0f5 58%,#fff8f1 100%)}
+.splash-mark{box-shadow:0 16px 40px #bd8da31c,0 0 0 9px #ffffffb8}
+.splash-title{color:#b17b95;text-shadow:0 4px 0 #ffffffd9,0 12px 25px #b17b9515}
+.splash-subtitle,.poem-name,.poem-end{color:#b17b95}
+.splash-rule{background:linear-gradient(90deg,#f0d9e2,#c998ae,#f0d9e2)}
+.splash-author{color:#98788a}
+.splash-poem{color:#947687}
+.poem-body{color:#9b8290}
+.splash-continue{background:linear-gradient(135deg,#d5a2b7,#b9829c);box-shadow:0 8px 20px #b9829c24}
+.splash-glow-two{background:#f0d6e1aa}
+.toast{background:#98788a}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
