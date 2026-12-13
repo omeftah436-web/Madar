@@ -195,3 +195,18 @@ body{
 .splash-glow-two{background:#f0d6e1aa}
 .toast{background:#98788a}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+/* School identity and official platform credits */
+.school-profile{margin:22px 0;padding:26px;border:1px solid #efdce6;border-radius:22px;background:linear-gradient(125deg,#fff 0%,#fff7fb 55%,#f8edf5 100%);box-shadow:var(--shadow)}
+.school-profile-head{text-align:center}
+.school-profile-head h2{margin:10px 0 2px;color:var(--dark);font-size:clamp(20px,3vw,28px)}
+.school-profile-head p{margin:0;color:var(--muted);font-size:12px;font-weight:700}
+.school-profile-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0}
+.school-profile-grid article{padding:16px 12px;text-align:center;background:#fff;border:1px solid var(--line);border-radius:14px}
+.school-profile-grid article small,.platform-credit small{display:block;color:var(--muted);font-size:10px;margin-bottom:6px}
+.school-profile-grid article b{font-size:13px;color:var(--ink)}
+.platform-credit{max-width:540px;margin:0 auto;padding:16px;text-align:center;border-top:1px solid #ead4e0}
+.platform-credit span{display:block;color:var(--dark);font-size:11px;font-weight:700}
+.platform-credit b{display:block;color:#8f285d;font-size:17px;margin:4px 0}
+.platform-credit small{margin:0}
+@media(max-width:620px){.school-profile{padding:18px 13px}.school-profile-grid{grid-template-columns:1fr;gap:8px}.school-profile-grid article{padding:12px}}
