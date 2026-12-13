@@ -224,3 +224,8 @@ function ensureDemoData(){
  save();
 }
 document.addEventListener('DOMContentLoaded',()=>{if(!$('saveState'))return;if(localStorage.getItem(KEY))$('saveState').textContent='✓ الحفظ المحلي جاهز'});
+
+let afaqInstallPrompt=null;
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();afaqInstallPrompt=event;const button=document.getElementById('installAfaq');if(button)button.hidden=false;});
+window.addEventListener('appinstalled',()=>{afaqInstallPrompt=null;const button=document.getElementById('installAfaq');if(button)button.hidden=true;toast('تم تثبيت آفاق بنجاح');});
+document.addEventListener('DOMContentLoaded',()=>{const button=document.getElementById('installAfaq');if(!button)return;button.addEventListener('click',async()=>{if(!afaqInstallPrompt){toast('إذا لم يظهر خيار التثبيت، افتحي قائمة المتصفح واختاري تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية.');return;}afaqInstallPrompt.prompt();await afaqInstallPrompt.userChoice;afaqInstallPrompt=null;button.hidden=true;});});
