@@ -457,7 +457,12 @@ function renderParentRemote(data){
  '<p class="muted" style="margin-top:12px">هذا متوسط حسابي للدرجات المسجلة حاليًا، وليس اعتمادًا رسميًا للنتيجة النهائية أو المعدل السنوي.</p></div>'+
  '<div class="panel"><h2>رسالة إلى ولي الأمر</h2><div style="border-right:4px solid #c34d83;padding:12px 16px;background:#fff9fc;border-radius:10px;line-height:2;color:#594451">'+encouragement+'</div><p style="margin-top:12px;color:#713653;font-weight:700">شكرًا لأنكم جزءٌ من رحلة نجاحها؛ فالدعم الأسري يصنع فرقًا.</p></div>'+
  '<div class="panel"><h2>الدرجات والتحصيل</h2>'+(grades.length?'<div class="tablewrap"><table class="data"><thead><tr><th>المادة</th><th>الفترة</th><th>التقييم</th><th>الدرجة</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty">لا توجد درجات مسجلة حتى الآن.</div>')+'</div>'+
- '<p class="muted">تعرض هذه البوابة بيانات الطالبة المرتبطة بالرمز فقط.</p>';
+ '<section class="panel parent-finance-intro"><div style="text-align:center;max-width:850px;margin:auto"><div class="eyebrow">الحساب المالي للطالبة</div><h2 style="color:#245b87;line-height:2">﴿إِنَّ اللَّهَ يَأْمُرُكُمْ أَن تُؤَدُّوا الْأَمَانَاتِ إِلَىٰ أَهْلِهَا وَإِذَا حَكَمْتُم بَيْنَ النَّاسِ أَنْ تَحْكُمُوا بِالْعَدْلِ﴾</h2><p class="muted">[النساء: 58]</p><p style="font-weight:700;color:#245b87">تلاوة عطرة للآية الكريمة</p><audio controls preload="none" style="width:min(100%,420px)"><source src="https://everyayah.com/data/Alafasy_128kbps/004058.mp3" type="audio/mpeg">المتصفح لا يدعم تشغيل الصوت.</audio><div style="margin-top:16px"><button class="btn primary" type="button" onclick="parentFinanceDetails()">عرض التفاصيل المالية</button></div></div><div id="parentFinanceDetails" hidden style="margin-top:22px"><div class="stats">'+
+ stat('إجمالي الرسوم',data.finance?Number(data.finance.annual_amount||0).toLocaleString('ar-LY')+' د.ل':'لم تُسجل بعد')+
+ stat('المبلغ المدفوع',data.finance?Number(data.finance.paid_amount||0).toLocaleString('ar-LY')+' د.ل':'—')+
+ stat('المبلغ المتبقي',data.finance?Math.max(0,Number(data.finance.annual_amount||0)-Number(data.finance.paid_amount||0)).toLocaleString('ar-LY')+' د.ل':'—')+
+ '</div>'+(data.finance?'<p class="muted" style="text-align:center">تُحدّث هذه البيانات من الإدارة المدرسية.</p>':'<div class="empty">لم تُدخل الإدارة البيانات المالية للطالبة بعد.</div>')+'<div style="margin-top:18px;padding:16px;border-radius:14px;background:#f1f7fb;line-height:2;color:#244b69"><b>رسالة المدرسة إلى ولي الأمر</b><p>نشكر لكم ثقتكم وتعاونكم، فمساهمتكم في سداد الرسوم تعين المدرسة على مواصلة رسالتها التعليمية وتوفير بيئة أفضل لبناتنا الطالبات. نسأل الله أن يبارك لكم في أبنائكم وأن يجعل هذا التعاون في ميزان حسناتكم.</p></div></div></section>'+
+ '<p class="muted">تعرض هذه البوابة بيانات الطالبة المرتبطة برمز ولي الأمر الحالي فقط.</p>';
 }
 function ensureDemoData(){
  if(db.students.length)return;
@@ -493,3 +498,5 @@ document.addEventListener('DOMContentLoaded',()=>{
   toast('لتثبيت آفاق: افتحي قائمة Chrome ⋮ ثم اختاري «تثبيت آفاق» أو «إنشاء اختصار» ثم «فتح كنافذة».');
  });
 });
+
+function parentFinanceDetails(){const panel=$('parentFinanceDetails');if(panel){panel.hidden=false;panel.scrollIntoView({behavior:'smooth',block:'nearest'});}}
