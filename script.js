@@ -57,7 +57,7 @@ $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const f=ne
  try{const {data,error}=await supabaseClient.functions.invoke('parent-portal',{body:{action:'lookup',code}});if(error)throw error;if(!data||!data.student)throw new Error(data?.error||'الرمز غير صحيح أو غير مفعّل.');parent=data.student;show('parent');renderParentRemote(data)}
  catch(err){$('loginError').textContent=err.message||'تعذر التحقق من الرمز.'}
  if(submit){submit.disabled=false;submit.textContent='تسجيل الدخول'}
-}}});
+}});
 function parentRegisterForm(){
  role='parent-register';
  $('loginTitle').textContent='إنشاء حساب وليّ أمر';
