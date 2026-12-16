@@ -194,16 +194,12 @@ Deno.serve(async (req) => {
     .maybeSingle();
   if (studentError || !student) return json({ error: "ملف الطالبة غير متاح." }, 404, c.headers);
 
-  const [{ data: classRow }, { data: grades, error: gradesError }, { data: financeAccount }] = await Promise.all([
+  const [{ data: classRow }, { data: grades, error: gradesError }] = await Promise.all([
     service.from("school_classes").select("name").eq("id", student.class_id).maybeSingle(),
     service.from("grades")
       .select("term,assessment_name,score,max_score,recorded_at,subjects(name)")
       .eq("student_id", student.id)
       .order("recorded_at", { ascending: false }),
-    service.from("student_financial_accounts")
-      .select("annual_amount,paid_amount")
-      .eq("student_id", student.id)
-      .maybeSingle(),
   ]);
   if (gradesError) return json({ error: "تعذر تحميل الدرجات حالياً." }, 500, c.headers);
 
