@@ -70,7 +70,7 @@ Deno.serve(async (req) => {
   });
 
   // Admin-only actions: require a valid Supabase user JWT and the existing is_admin() check.
-  if (payload.action === "create" || payload.action === "revoke") {
+  if (["create", "revoke", "list_requests", "approve_request", "reject_request"].includes(String(payload.action))) {
     const authHeader = req.headers.get("Authorization") ?? "";
     if (!authHeader.startsWith("Bearer ")) return json({ error: "Admin sign-in required." }, 401, c.headers);
 
@@ -82,6 +82,32 @@ Deno.serve(async (req) => {
     if (userError || !userData.user) return json({ error: "Invalid admin session." }, 401, c.headers);
     const { data: isAdmin, error: roleError } = await userClient.rpc("is_admin");
     if (roleError || isAdmin !== true) return json({ error: "Admin access required." }, 403, c.headers);
+
+    if (payload.action === "list_requests") {
+      const { data, error } = await service.from("parent_registration_requests").select("id,parent_name,phone,student_name,student_no,status,created_at").order("created_at", { ascending: false });
+      if (error) return json({ error: "تعذر تحميل طلبات أولياء الأمور." }, 500, c.headers);
+      return json({ requests: data ?? [] }, 200, c.headers);
+    }
+    if (payload.action === "approve_request" || payload.action === "reject_request") {
+      const requestId = typeof payload.request_id === "string" ? payload.request_id : "";
+      if (!/^[0-9a-f-]{36}$/i.test(requestId)) return json({ error: "Invalid request." }, 400, c.headers);
+      const { data: request, error: requestError } = await service.from("parent_registration_requests").select("id,parent_name,phone,code_hash,status").eq("id", requestId).eq("status", "pending").maybeSingle();
+      if (requestError || !request) return json({ error: "الطلب غير موجود أو تمت معالجته مسبقاً." }, 404, c.headers);
+      if (payload.action === "reject_request") {
+        const { error } = await service.from("parent_registration_requests").update({ status: "rejected", reviewed_at: new Date().toISOString() }).eq("id", requestId);
+        if (error) return json({ error: "تعذر رفض الطلب." }, 500, c.headers);
+        return json({ success: true }, 200, c.headers);
+      }
+      const studentId = typeof payload.student_id === "string" ? payload.student_id : "";
+      if (!/^[0-9a-f-]{36}$/i.test(studentId)) return json({ error: "اختاري الطالبة الصحيحة." }, 400, c.headers);
+      const { data: student, error: studentError } = await service.from("students").select("id").eq("id", studentId).eq("is_active", true).maybeSingle();
+      if (studentError || !student) return json({ error: "الطالبة غير موجودة أو غير نشطة." }, 404, c.headers);
+      const { error: accountError } = await service.from("parent_access_codes").upsert({ student_id: studentId, code_hash: request.code_hash, parent_name: request.parent_name, phone: request.phone, is_active: true, updated_at: new Date().toISOString(), last_used_at: null }, { onConflict: "student_id" });
+      if (accountError) return json({ error: "تعذر تفعيل حساب وليّ الأمر. طبّقي ترحيل قاعدة البيانات أولاً." }, 500, c.headers);
+      const { error: updateError } = await service.from("parent_registration_requests").update({ status: "approved", student_id: studentId, reviewed_at: new Date().toISOString() }).eq("id", requestId);
+      if (updateError) return json({ error: "تعذر تحديث حالة الطلب بعد ربط الحساب؛ راجعي الطلب." }, 500, c.headers);
+      return json({ success: true }, 200, c.headers);
+    }
 
     const studentId = typeof payload.student_id === "string" ? payload.student_id : "";
     if (!/^[0-9a-f-]{36}$/i.test(studentId)) return json({ error: "Invalid student." }, 400, c.headers);
@@ -113,10 +139,25 @@ Deno.serve(async (req) => {
     return json({ success: true, code }, 200, c.headers);
   }
 
+  if (payload.action === "register") {
+    const parentName = typeof payload.parent_name === "string" ? payload.parent_name.trim() : "";
+    const phone = typeof payload.phone === "string" ? payload.phone.trim() : "";
+    const studentName = typeof payload.student_name === "string" ? payload.student_name.trim() : "";
+    const studentNo = typeof payload.student_no === "string" ? payload.student_no.trim() : "";
+    const chosenCode = typeof payload.code === "string" ? payload.code : "";
+    if (parentName.length < 3 || parentName.length > 120 || phone.length < 7 || phone.length > 30 || studentName.length < 2 || studentName.length > 160 || studentNo.length > 40 || chosenCode.length < 8 || chosenCode.length > 64) return json({ error: "راجعي البيانات؛ الرمز السري يجب أن يكون من 8 إلى 64 حرفًا." }, 400, c.headers);
+    const codeHash = await hmac("code:" + chosenCode.normalize("NFKC"));
+    const { data: existing } = await service.from("parent_registration_requests").select("id").eq("code_hash", codeHash).in("status", ["pending", "approved"]).maybeSingle();
+    if (existing) return json({ error: "هذا الرمز مستخدم بالفعل. اختاري رمزًا آخر." }, 409, c.headers);
+    const { error } = await service.from("parent_registration_requests").insert({ parent_name: parentName, phone, student_name: studentName, student_no: studentNo || null, code_hash: codeHash, status: "pending" });
+    if (error) return json({ error: "تعذر حفظ الطلب. حاولي لاحقًا أو تواصلي مع الإدارة." }, 500, c.headers);
+    return json({ success: true }, 200, c.headers);
+  }
+
   // Public code lookup: strict input validation, per-IP throttling, and minimal response.
   if (payload.action !== "lookup") return json({ error: "Unknown action." }, 400, c.headers);
-  const code = typeof payload.code === "string" ? payload.code.trim().toUpperCase() : "";
-  if (!/^[A-HJ-NP-Z2-9]{14}$/.test(code)) return json({ error: "الرمز غير صحيح أو غير مفعّل." }, 400, c.headers);
+  const code = typeof payload.code === "string" ? payload.code.trim() : "";
+  if (code.length < 8 || code.length > 64) return json({ error: "الرمز غير صحيح أو غير مفعّل." }, 400, c.headers);
 
   const forwarded = req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for") || "unknown";
   const ip = forwarded.split(",")[0].trim().slice(0, 100);
