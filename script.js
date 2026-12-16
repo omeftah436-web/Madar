@@ -233,16 +233,18 @@ async function studentsView(r){
  r.innerHTML=head('سجل الطالبات','إدارة بيانات الطالبات محفوظة مباشرة في قاعدة بيانات آفاق.','<button class="btn primary" onclick="studentForm()">＋ إضافة طالبة</button>')+'<div class="panel"><p class="muted">جارٍ تحميل الطالبات والفصول...</p></div>';
  if(!supabaseClient){r.innerHTML=head('سجل الطالبات','تعذر الاتصال بقاعدة البيانات.')+'<div class="panel error">خدمة قاعدة البيانات غير متاحة. حدّثي الصفحة وحاولي مجدداً.</div>';return}
  try{
-  const [studentsResult,classesResult]=await Promise.all([
+  const [studentsResult,classesResult,accountsResult]=await Promise.all([
    supabaseClient.from('students').select('id,student_no,full_name,class_id,is_active,created_at').eq('is_active',true).order('created_at',{ascending:false}),
-   supabaseClient.from('school_classes').select('id,name,stage,academic_year,is_active').eq('is_active',true).order('name')
+   supabaseClient.from('school_classes').select('id,name,stage,academic_year,is_active').eq('is_active',true).order('name'),
+   supabaseClient.functions.invoke('parent-portal',{body:{action:'list_accounts'}})
   ]);
   if(studentsResult.error)throw studentsResult.error;
   if(classesResult.error)throw classesResult.error;
   classesCache=classesResult.data||[];
   const classNames=new Map(classesCache.map(x=>[x.id,x.name]));
-  db.students=(studentsResult.data||[]).map(s=>({id:s.id,name:s.full_name,classId:s.class_id,className:classNames.get(s.class_id)||'فصل غير متاح',number:s.student_no||'',is_active:s.is_active}));
-  r.innerHTML=head('سجل الطالبات','إدارة بيانات الطالبات محفوظة مباشرة في قاعدة بيانات آفاق.','<button class="btn primary" onclick="studentForm()">＋ إضافة طالبة</button>')+'<div class="panel"><div class="toolbar"><input id="sq" class="control" placeholder="بحث بالاسم..." oninput="filterStudents()"><select id="sc" class="control" onchange="filterStudents()"><option value="">كل الفصول</option>'+classesCache.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('')+'</select></div><div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>اسم الطالبة</th><th>الفصل</th><th>رقم القيد</th><th>إجراءات</th></tr></thead><tbody id="studentRows"></tbody></table></div><p class="muted">تُحفظ بيانات الطالبات في Supabase. تعطيل السجل لا يحذف البيانات المرتبطة به.</p></div>';
+  const parentAccounts=new Map((accountsResult.data?.accounts||[]).filter(x=>x.is_active).map(x=>[x.student_id,x]));
+  db.students=(studentsResult.data||[]).map(s=>{const p=parentAccounts.get(s.id)||{};return {id:s.id,name:s.full_name,classId:s.class_id,className:classNames.get(s.class_id)||'فصل غير متاح',number:s.student_no||'',parentName:p.parent_name||'',parentPhone:p.phone||'',is_active:s.is_active}});
+  r.innerHTML=head('سجل الطالبات','إدارة بيانات الطالبات محفوظة مباشرة في قاعدة بيانات آفاق.','<button class="btn primary" onclick="studentForm()">＋ إضافة طالبة</button>')+'<div class="panel"><div class="toolbar"><input id="sq" class="control" placeholder="بحث بالاسم..." oninput="filterStudents()"><select id="sc" class="control" onchange="filterStudents()"><option value="">كل الفصول</option>'+classesCache.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('')+'</select></div><div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>اسم الطالبة</th><th>الفصل</th><th>رقم القيد</th><th>وليّ الأمر / الهاتف</th><th>إجراءات</th></tr></thead><tbody id="studentRows"></tbody></table></div><p class="muted">تُحفظ بيانات الطالبات في Supabase. تعطيل السجل لا يحذف البيانات المرتبطة به.</p></div>';
   filterStudents();
  }catch(err){r.innerHTML=head('سجل الطالبات','تعذر تحميل البيانات.')+'<div class="panel"><p class="error">'+esc(err.message||'حدث خطأ أثناء الاتصال.')+'</p><p class="muted">تحققي من صلاحيات RLS والمنح لجدول students وجدول school_classes.</p><button class="btn soft" onclick="studentsView(document.getElementById(\'adminContent\'))">إعادة المحاولة</button></div>'}
 }
@@ -253,7 +255,7 @@ function studentForm(id=''){
  const s=db.students.find(x=>x.id===id)||{};
  if(!classesCache.length){toast('أضيفي فصلاً دراسياً نشطاً أولاً');return}
  const options=classesCache.map(c=>'<option value="'+esc(c.id)+'" '+(s.classId===c.id?'selected':'')+'>'+esc(c.name)+' — '+esc(c.stage)+'</option>').join('');
- modal(id?'تعديل بيانات طالبة':'إضافة طالبة','<form id="sf"><div class="field"><label>اسم الطالبة</label><input name="full_name" required maxlength="180" value="'+esc(s.name||'')+'"></div><div class="field"><label>الفصل الدراسي</label><select name="class_id" required><option value="">اختاري الفصل</option>'+options+'</select></div><div class="field"><label>رقم القيد (اختياري)</label><input name="student_no" maxlength="80" value="'+esc(s.number||'')+'"></div><p class="muted">ربط حساب ولي الأمر سيُنفّذ لاحقاً عبر صلاحيات مستقلة وآمنة، ولا نستخدم رمزاً مكشوفاً داخل سجل الطالبة.</p><div class="modalactions"><button class="btn primary" type="submit">حفظ في قاعدة البيانات</button><button type="button" class="btn soft" onclick="closeModal()">إلغاء</button></div></form>');
+ modal(id?'تعديل بيانات طالبة':'إضافة طالبة','<form id="sf"><div class="field"><label>اسم الطالبة</label><input name="full_name" required maxlength="180" value="'+esc(s.name||'')+'"></div><div class="field"><label>الفصل الدراسي</label><select name="class_id" required><option value="">اختاري الفصل</option>'+options+'</select></div><div class="field"><label>رقم القيد (اختياري)</label><input name="student_no" maxlength="80" value="'+esc(s.number||'')+'"></div><p class="muted">تُراجع بيانات وليّ الأمر وتُعتمد من قسم طلبات أولياء الأمور قبل ربطها بسجل الطالبة.</p><div class="modalactions"><button class="btn primary" type="submit">حفظ في قاعدة البيانات</button><button type="button" class="btn soft" onclick="closeModal()">إلغاء</button></div></form>');
  $('sf').onsubmit=async e=>{
   e.preventDefault();const form=e.currentTarget,submit=form.querySelector('button[type="submit"]'),fd=new FormData(form);
   const payload={full_name:String(fd.get('full_name')).trim(),class_id:String(fd.get('class_id')),student_no:String(fd.get('student_no')).trim()||null,is_active:true};
