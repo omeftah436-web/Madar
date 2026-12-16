@@ -58,6 +58,13 @@ $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const f=ne
  catch(err){$('loginError').textContent=err.message||'تعذر التحقق من الرمز.'}
  if(submit){submit.disabled=false;submit.textContent='تسجيل الدخول'}
 }}});
+function parentRegisterForm(){
+ role='parent-register';
+ $('loginTitle').textContent='إنشاء حساب وليّ أمر';
+ $('loginError').textContent='';
+ $('loginForm').innerHTML='<div class="field"><label>اسم وليّ الأمر</label><input name="parent_name" required maxlength="120"></div><div class="field"><label>رقم الهاتف</label><input name="phone" type="tel" required maxlength="30"></div><div class="field"><label>اسم الطالبة</label><input name="student_name" required maxlength="160"></div><div class="field"><label>الرقم الدراسي للطالبة (إن وجد)</label><input name="student_no" maxlength="40"></div><div class="field"><label>اختاري رمزك السري</label><input name="code" type="password" minlength="8" maxlength="64" required><small class="muted">من 8 إلى 64 حرفًا أو رقمًا.</small></div><button class="btn primary" type="submit">إرسال طلب الموافقة</button><button class="btn soft" type="button" onclick="login(\'parent\')">رجوع</button>';
+ show('login');
+}
 function logout(go=true){teacher=null;parent=null;if(role==='admin'&&supabaseClient)supabaseClient.auth.signOut();role='';if(go)show('portal')}
 function head(t,d,btn=''){return '<div class="viewhead"><div><h1>'+t+'</h1><p>'+d+'</p></div>'+btn+'</div>'}
 function stat(t,n){return '<div class="stat"><span>'+t+'</span><b>'+n+'</b></div>'}
