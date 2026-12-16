@@ -281,3 +281,6 @@ body{
 /* Afaq blue identity: design/development credit */
 .splash-credit,.platform-credit span{color:#245b87!important}
 .splash-author,.platform-credit b{color:#153f68!important}
+
+/* Financial affairs */
+.finance-progress{height:6px;background:var(--pale,#eaf5fc);border-radius:20px;overflow:hidden;margin-top:6px;min-width:70px}.finance-progress i{display:block;height:100%;background:linear-gradient(90deg,#67b5e3,#153f68);border-radius:20px}#financeRows td{vertical-align:middle}
