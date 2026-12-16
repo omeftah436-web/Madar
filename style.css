@@ -276,3 +276,8 @@ body{
 @media(max-width:620px){
  .sidebar nav button.active:before{background:#55a9dc}
 }
+
+
+/* Afaq blue identity: design/development credit */
+.splash-credit,.platform-credit span{color:#245b87!important}
+.splash-author,.platform-credit b{color:#153f68!important}
