@@ -100,9 +100,30 @@ async function adminView(v){
  if(v==='grades')adminGradesView(r);
  if(v==='results')resultsComingSoon(r);
  if(v==='finance')financeView(r);
+ if(v==='parent-requests')parentRequestsView(r);
  if(v==='summons')summonsView(r);
  if(v==='reports')reportsView(r);
  if(v==='backup')backupView(r);
+}
+async function parentRequestsView(r){
+ r.innerHTML=head('طلبات تسجيل أولياء الأمور','راجعي البيانات واربطِي كل طلب بالطالبة الصحيحة قبل الموافقة.')+'<div class="panel">جارٍ تحميل الطلبات...</div>';
+ try{
+  const [req,st,cl]=await Promise.all([supabaseClient.functions.invoke('parent-portal',{body:{action:'list_requests'}}),supabaseClient.from('students').select('id,full_name,student_no,class_id').eq('is_active',true).order('full_name'),supabaseClient.from('school_classes').select('id,name')]);
+  if(req.error)throw req.error;if(req.data?.error)throw new Error(req.data.error);if(st.error)throw st.error;if(cl.error)throw cl.error;
+  const classMap=new Map((cl.data||[]).map(x=>[x.id,x.name]));
+  const pending=(req.data.requests||[]).filter(x=>x.status==='pending');
+  const rows=pending.map(x=>'<tr><td><b>'+esc(x.parent_name)+'</b><small class="muted" style="display:block">'+esc(x.phone)+'</small></td><td>'+esc(x.student_name)+'<small class="muted" style="display:block">'+esc(x.student_no||'')+'</small></td><td><select class="control" id="parentStudent_'+x.id+'"><option value="">اختاري الطالبة</option>'+(st.data||[]).map(y=>'<option value="'+y.id+'" '+(x.student_no&&x.student_no===y.student_no?'selected':'')+'>'+esc(y.full_name)+' — '+esc(y.student_no||'')+' — '+esc(classMap.get(y.class_id)||'')+'</option>').join('')+'</select></td><td><button class="mini" onclick="parentRequestApprove(\''+x.id+'\')">موافقة</button> <button class="mini" onclick="parentRequestReject(\''+x.id+'\')">رفض</button></td></tr>').join('');
+  r.innerHTML=head('طلبات تسجيل أولياء الأمور','لا يُفعّل الحساب إلا بعد الموافقة وربطه بالطالبة الصحيحة.')+'<div class="stats">'+stat('طلبات معلّقة',pending.length)+'</div><div class="panel"><div class="tablewrap"><table class="data"><thead><tr><th>ولي الأمر</th><th>بيانات الطالبة المطلوبة</th><th>ربط بالطالبة المسجلة</th><th>القرار</th></tr></thead><tbody>'+(rows||'<tr><td colspan="4" class="empty">لا توجد طلبات معلّقة.</td></tr>')+'</tbody></table></div></div>';
+ }catch(e){r.innerHTML=head('طلبات تسجيل أولياء الأمور','تعذر تحميل الطلبات.')+'<div class="panel"><p class="error">'+esc(e.message||'حدث خطأ.')+'</p></div>'}
+}
+async function parentRequestApprove(id){
+ const studentId=$('parentStudent_'+id)?.value;if(!studentId){toast('اختاري الطالبة أولاً.');return}
+ if(!confirm('تأكدي من هوية ولي الأمر وارتباطه بالطالبة قبل الموافقة.'))return;
+ try{const {data,error}=await supabaseClient.functions.invoke('parent-portal',{body:{action:'approve_request',request_id:id,student_id:studentId}});if(error)throw error;if(!data?.success)throw new Error(data?.error||'تعذرت الموافقة.');toast('تمت الموافقة وتفعيل الحساب.');parentRequestsView(document.getElementById('adminContent'))}catch(e){toast(e.message||'تعذرت الموافقة.')}
+}
+async function parentRequestReject(id){
+ if(!confirm('هل تريدين رفض الطلب؟'))return;
+ try{const {data,error}=await supabaseClient.functions.invoke('parent-portal',{body:{action:'reject_request',request_id:id}});if(error)throw error;if(!data?.success)throw new Error(data?.error||'تعذر الرفض.');toast('تم رفض الطلب.');parentRequestsView(document.getElementById('adminContent'))}catch(e){toast(e.message||'تعذر الرفض.')}
 }
 function resultsComingSoon(r){r.innerHTML=head('حصاد آفاق — النتائج','مساحة مخصصة للنتائج الدراسية، وسيُستكمل تطويرها في مرحلة لاحقة.')+'<section class="result-hero"><div><span>✦ حصاد آفاق</span><h2>لكل جهدٍ ثمرة، ولكل طالبةٍ حكاية نجاح</h2><p>نعمل على إعداد هذه المساحة لتكون تجربة مميزة وواضحة عند اكتمال تطويرها.</p></div><div class="result-hero-mark">✧</div></section><div class="panel" style="text-align:center;padding:34px 22px"><div style="font-size:30px;color:#ad4777;margin-bottom:10px">❝</div><h2 style="color:#713653">«لكلِّ مجتهدٍ نصيب، ولكلِّ خطوةٍ صادقةٍ أثر.»</h2><p class="muted">قسم النتائج قيد التطوير، ولن تُعرض فيه درجات أو نتائج في الوقت الحالي.</p></div>'}
 
