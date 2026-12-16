@@ -7,8 +7,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#fff8fb",
-  "theme_color": "#98617f",
+  "background_color": "#F7FBFE",
+  "theme_color": "#153F68",
   "icons": [
     {
       "src": "./icons/afaq-icon.svg",
