@@ -46,7 +46,7 @@ $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const f=ne
  try{
   const {data,error}=await supabaseClient.functions.invoke('parent-portal',{body:{action:'register',parent_name:String(f.get('parent_name')||'').trim(),phone:String(f.get('phone')||'').trim(),student_name:String(f.get('student_name')||'').trim(),student_no:String(f.get('student_no')||'').trim(),code:String(f.get('code')||'')}});
   if(error)throw error;if(!data?.success)throw new Error(data?.error||'تعذر إرسال الطلب.');
-  $('loginError').textContent='تم إرسال الطلب. لن يعمل الرمز إلا بعد موافقة الإدارة.';
+  $('loginError').textContent='';$('loginForm').innerHTML='<div class="panel" style="text-align:center"><h2>تم إرسال طلبك بنجاح</h2><p>سيظهر طلبك لدى إدارة المدرسة للمراجعة. لن يعمل الرمز إلا بعد موافقة الإدارة.</p><button class="btn primary" type="button" onclick="login(\'parent\')">العودة لتسجيل الدخول</button></div>';
  }catch(err){$('loginError').textContent=err.message||'تعذر إرسال الطلب.'}
  if(submit){submit.disabled=false;submit.textContent='إرسال طلب الموافقة'}
  return;
@@ -248,7 +248,7 @@ async function studentsView(r){
   filterStudents();
  }catch(err){r.innerHTML=head('سجل الطالبات','تعذر تحميل البيانات.')+'<div class="panel"><p class="error">'+esc(err.message||'حدث خطأ أثناء الاتصال.')+'</p><p class="muted">تحققي من صلاحيات RLS والمنح لجدول students وجدول school_classes.</p><button class="btn soft" onclick="studentsView(document.getElementById(\'adminContent\'))">إعادة المحاولة</button></div>'}
 }
-function filterStudents(){const b=$('studentRows');if(!b)return;const q=($('sq').value||'').toLowerCase(),c=$('sc').value,list=db.students.filter(s=>s.name.toLowerCase().includes(q)&&(!c||s.classId===c));b.innerHTML=list.length?list.map((s,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(s.name)+'</td><td>'+esc(s.className)+'</td><td>'+esc(s.number||'—')+'</td><td><div class="actions"><button class="mini" onclick="studentForm(\''+s.id+'\')">تعديل</button><button class="mini" onclick="createParentCode(\''+s.id+'\')">رمز ولي الأمر</button><button class="mini" onclick="revokeParentCode(\''+s.id+'\')">إلغاء الرمز</button><button class="mini del" onclick="deleteStudent(\''+s.id+'\')">تعطيل</button></div></td></tr>').join(''):'<tr><td colspan="6" class="empty">لا توجد طالبات نشطات؛ أضيفي أول سجل.</td></tr>'}
+function filterStudents(){const b=$('studentRows');if(!b)return;const q=($('sq').value||'').toLowerCase(),c=$('sc').value,list=db.students.filter(s=>s.name.toLowerCase().includes(q)&&(!c||s.classId===c));b.innerHTML=list.length?list.map((s,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(s.name)+'</td><td>'+esc(s.className)+'</td><td>'+esc(s.number||'—')+'</td><td>'+esc(s.parentName||'غير مسجل')+(s.parentPhone?'<small class="muted" style="display:block">'+esc(s.parentPhone)+'</small>':'')+'</td><td><div class="actions"><button class="mini" onclick="studentForm(\''+s.id+'\')">تعديل</button><button class="mini" onclick="createParentCode(\''+s.id+'\')">رمز ولي الأمر</button><button class="mini" onclick="revokeParentCode(\''+s.id+'\')">إلغاء الرمز</button><button class="mini del" onclick="deleteStudent(\''+s.id+'\')">تعطيل</button></div></td></tr>').join(''):'<tr><td colspan="6" class="empty">لا توجد طالبات نشطات؛ أضيفي أول سجل.</td></tr>'}
 function modal(title,body){$('modal').innerHTML='<div class="modalbg" onclick="if(event.target===this)closeModal()"><section class="modalbox"><h2>'+title+'</h2>'+body+'</section></div>'}
 function closeModal(){$('modal').innerHTML=''}
 function studentForm(id=''){
