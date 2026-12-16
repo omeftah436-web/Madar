@@ -84,5 +84,5 @@ after insert or update or delete on public.finance_transactions
 for each row execute function public.refresh_student_financial_paid_total();
 
 insert into public.finance_fee_settings(stage_name, annual_fee)
-values ('الثالث',3000),('الثاني',2700),('الأولى',2500)
+values ('الثالث',3000),('الثاني',2700),('أول',2500)
 on conflict (stage_name) do nothing;
