@@ -207,6 +207,17 @@ Deno.serve(async (req) => {
   ]);
   if (gradesError) return json({ error: "تعذر تحميل الدرجات حالياً." }, 500, c.headers);
 
+  const [{ data: financeAccount }, { data: financePayments }] = await Promise.all([
+    service.from("student_financial_accounts")
+      .select("annual_amount,paid_amount")
+      .eq("student_id", student.id)
+      .maybeSingle(),
+    service.from("finance_transactions")
+      .select("amount,payment_date,receipt_number,payment_method")
+      .eq("student_id", student.id)
+      .order("payment_date", { ascending: false }),
+  ]);
+
   await service.from("parent_access_codes").update({ last_used_at: new Date().toISOString() }).eq("id", access.id);
 
   return json({
@@ -215,6 +226,16 @@ Deno.serve(async (req) => {
       student_no: student.student_no,
       class_name: classRow?.name ?? null,
     },
+    finance: financeAccount ? {
+      annual_amount: financeAccount.annual_amount,
+      paid_amount: financeAccount.paid_amount,
+    } : null,
+    finance_payments: (financePayments ?? []).map((p) => ({
+      amount: p.amount,
+      payment_date: p.payment_date,
+      receipt_number: p.receipt_number,
+      payment_method: p.payment_method,
+    })),
     grades: (grades ?? []).map((g) => ({
       term: g.term,
       assessment_name: g.assessment_name,
