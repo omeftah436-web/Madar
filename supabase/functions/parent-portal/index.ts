@@ -83,6 +83,11 @@ Deno.serve(async (req) => {
     const { data: isAdmin, error: roleError } = await userClient.rpc("is_admin");
     if (roleError || isAdmin !== true) return json({ error: "Admin access required." }, 403, c.headers);
 
+    if (payload.action === "list_accounts") {
+      const { data, error } = await service.from("parent_access_codes").select("student_id,parent_name,phone,is_active").order("updated_at", { ascending: false });
+      if (error) return json({ error: "تعذر تحميل بيانات أولياء الأمور." }, 500, c.headers);
+      return json({ accounts: data ?? [] }, 200, c.headers);
+    }
     if (payload.action === "list_requests") {
       const { data, error } = await service.from("parent_registration_requests").select("id,parent_name,phone,student_name,student_no,status,created_at").order("created_at", { ascending: false });
       if (error) return json({ error: "تعذر تحميل طلبات أولياء الأمور." }, 500, c.headers);
@@ -125,7 +130,7 @@ Deno.serve(async (req) => {
     if (studentError || !student) return json({ error: "Active student not found." }, 404, c.headers);
 
     const code = generateCode();
-    const codeHash = await hmac("code:" + code);
+    const codeHash = await hmac("code:" + code.normalize("NFKC"));
     const { error } = await service.from("parent_access_codes").upsert({
       student_id: studentId,
       code_hash: codeHash,
