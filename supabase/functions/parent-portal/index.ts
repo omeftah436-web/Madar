@@ -70,7 +70,7 @@ Deno.serve(async (req) => {
   });
 
   // Admin-only actions: require a valid Supabase user JWT and the existing is_admin() check.
-  if (["create", "revoke", "list_requests", "approve_request", "reject_request"].includes(String(payload.action))) {
+  if (["create", "revoke", "list_accounts", "list_requests", "approve_request", "reject_request"].includes(String(payload.action))) {
     const authHeader = req.headers.get("Authorization") ?? "";
     if (!authHeader.startsWith("Bearer ")) return json({ error: "Admin sign-in required." }, 401, c.headers);
 
@@ -151,8 +151,16 @@ Deno.serve(async (req) => {
     const studentNo = typeof payload.student_no === "string" ? payload.student_no.trim() : "";
     const chosenCode = typeof payload.code === "string" ? payload.code : "";
     if (parentName.length < 3 || parentName.length > 120 || phone.length < 7 || phone.length > 30 || studentName.length < 2 || studentName.length > 160 || studentNo.length > 40 || chosenCode.length < 8 || chosenCode.length > 64) return json({ error: "راجعي البيانات؛ الرمز السري يجب أن يكون من 8 إلى 64 حرفًا." }, 400, c.headers);
+    const forwarded = req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for") || "unknown";
+    const ip = forwarded.split(",")[0].trim().slice(0, 100);
+    const ipHash = await hmac("ip:" + ip);
+    const { data: allowed, error: limitError } = await service.rpc("consume_parent_access_attempt", { p_key_hash: ipHash });
+    if (limitError) return json({ error: "تعذر إرسال الطلب حالياً. حاولي لاحقاً." }, 503, c.headers);
+    if (allowed !== true) return json({ error: "تم تجاوز عدد المحاولات. حاولي بعد عشر دقائق." }, 429, c.headers);
     const codeHash = await hmac("code:" + chosenCode.normalize("NFKC"));
     const { data: existing } = await service.from("parent_registration_requests").select("id").eq("code_hash", codeHash).in("status", ["pending", "approved"]).maybeSingle();
+    const { data: activeCode } = await service.from("parent_access_codes").select("id").eq("code_hash", codeHash).eq("is_active", true).maybeSingle();
+    if (activeCode) return json({ error: "هذا الرمز مستخدم بالفعل. اختاري رمزًا آخر." }, 409, c.headers);
     if (existing) return json({ error: "هذا الرمز مستخدم بالفعل. اختاري رمزًا آخر." }, 409, c.headers);
     const { error } = await service.from("parent_registration_requests").insert({ parent_name: parentName, phone, student_name: studentName, student_no: studentNo || null, code_hash: codeHash, status: "pending" });
     if (error) return json({ error: "تعذر حفظ الطلب. حاولي لاحقًا أو تواصلي مع الإدارة." }, 500, c.headers);
@@ -171,7 +179,7 @@ Deno.serve(async (req) => {
   if (limitError) return json({ error: "تعذر التحقق حالياً. حاولي لاحقاً." }, 503, c.headers);
   if (allowed !== true) return json({ error: "محاولات كثيرة. حاولي بعد عشر دقائق." }, 429, c.headers);
 
-  const codeHash = await hmac("code:" + code);
+  const codeHash = await hmac("code:" + code.normalize("NFKC"));
   const { data: access, error: accessError } = await service.from("parent_access_codes")
     .select("id,student_id")
     .eq("code_hash", codeHash)
