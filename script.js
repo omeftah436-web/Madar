@@ -446,6 +446,23 @@ function ensureDemoData(){
 document.addEventListener('DOMContentLoaded',()=>{if(!$('saveState'))return;if(localStorage.getItem(KEY))$('saveState').textContent='✓ الحفظ المحلي جاهز'});
 
 let afaqInstallPrompt=null;
-window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();afaqInstallPrompt=event;const button=document.getElementById('installAfaq');if(button)button.hidden=false;});
-window.addEventListener('appinstalled',()=>{afaqInstallPrompt=null;const button=document.getElementById('installAfaq');if(button)button.hidden=true;toast('تم تثبيت آفاق بنجاح');});
-document.addEventListener('DOMContentLoaded',()=>{const button=document.getElementById('installAfaq');if(!button)return;button.addEventListener('click',async()=>{if(!afaqInstallPrompt){toast('إذا لم يظهر خيار التثبيت، افتحي قائمة المتصفح واختاري تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية.');return;}afaqInstallPrompt.prompt();await afaqInstallPrompt.userChoice;afaqInstallPrompt=null;button.hidden=true;});});
+const afaqInstallButton=()=>document.getElementById('installAfaq');
+const afaqIsInstalled=()=>window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();afaqInstallPrompt=event;});
+window.addEventListener('appinstalled',()=>{afaqInstallPrompt=null;const button=afaqInstallButton();if(button)button.hidden=true;toast('تم تثبيت آفاق بنجاح');});
+document.addEventListener('DOMContentLoaded',()=>{
+ const button=afaqInstallButton();if(!button)return;
+ if(afaqIsInstalled()){button.hidden=true;return;}
+ button.addEventListener('click',async()=>{
+  if(afaqInstallPrompt){
+   const promptEvent=afaqInstallPrompt;afaqInstallPrompt=null;
+   promptEvent.prompt();
+   const choice=await promptEvent.userChoice;
+   if(choice&&choice.outcome==='accepted')button.hidden=true;
+   return;
+  }
+  const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  if(isIOS){toast('لتثبيت آفاق: اضغطي مشاركة في Safari، ثم «إضافة إلى الشاشة الرئيسية».');return;}
+  toast('لتثبيت آفاق: افتحي قائمة Chrome ⋮ ثم اختاري «تثبيت آفاق» أو «إنشاء اختصار» ثم «فتح كنافذة».');
+ });
+});
