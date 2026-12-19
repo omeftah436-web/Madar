@@ -168,7 +168,7 @@ Deno.serve(async (req) => {
   }
 
   // Public code lookup: strict input validation, per-IP throttling, and minimal response.
-  if (payload.action !== "lookup") return json({ error: "Unknown action." }, 400, c.headers);
+  if (payload.action !== "lookup" && payload.action !== "acknowledge_summons") return json({ error: "Unknown action." }, 400, c.headers);
   const code = typeof payload.code === "string" ? payload.code.trim() : "";
   if (code.length < 8 || code.length > 64) return json({ error: "الرمز غير صحيح أو غير مفعّل." }, 400, c.headers);
 
@@ -187,6 +187,18 @@ Deno.serve(async (req) => {
     .maybeSingle();
   if (accessError || !access) return json({ error: "الرمز غير صحيح أو غير مفعّل." }, 401, c.headers);
 
+  if (payload.action === "acknowledge_summons") {
+    const summonsId = typeof payload.summons_id === "string" ? payload.summons_id : "";
+    if (!/^[0-9a-f-]{36}$/i.test(summonsId)) return json({ error: "طلب غير صحيح." }, 400, c.headers);
+    const { data: summonsRow } = await service.from("summons").select("id,student_id,acknowledged_at").eq("id", summonsId).maybeSingle();
+    if (!summonsRow || summonsRow.student_id !== access.student_id) return json({ error: "الاستدعاء غير موجود." }, 404, c.headers);
+    if (!summonsRow.acknowledged_at) {
+      const { error } = await service.from("summons").update({ acknowledged_at: new Date().toISOString() }).eq("id", summonsId);
+      if (error) return json({ error: "تعذر تأكيد الاستلام." }, 500, c.headers);
+    }
+    return json({ success: true }, 200, c.headers);
+  }
+
   const { data: student, error: studentError } = await service.from("students")
     .select("id,full_name,student_no,class_id,is_active")
     .eq("id", access.student_id)
@@ -194,14 +206,20 @@ Deno.serve(async (req) => {
     .maybeSingle();
   if (studentError || !student) return json({ error: "ملف الطالبة غير متاح." }, 404, c.headers);
 
-  const [{ data: classRow }, { data: grades, error: gradesError }] = await Promise.all([
+  const [{ data: classRow }, { data: grades, error: gradesError }, { data: summonsRows, error: summonsError }] = await Promise.all([
     service.from("school_classes").select("name").eq("id", student.class_id).maybeSingle(),
     service.from("grades")
       .select("term,assessment_name,score,max_score,recorded_at,subjects(name)")
       .eq("student_id", student.id)
       .order("recorded_at", { ascending: false }),
+    service.from("summons")
+      .select("id,call_date,call_time,reason,notes,acknowledged_at,created_at")
+      .eq("student_id", student.id)
+      .order("created_at", { ascending: false })
+      .limit(50),
   ]);
   if (gradesError) return json({ error: "تعذر تحميل الدرجات حالياً." }, 500, c.headers);
+  if (summonsError) return json({ error: "تعذر تحميل الاستدعاءات." }, 500, c.headers);
 
   const [{ data: financeAccount }, { data: financePayments }] = await Promise.all([
     service.from("student_financial_accounts")
@@ -214,6 +232,20 @@ Deno.serve(async (req) => {
       .order("payment_date", { ascending: false }),
   ]);
 
+  const { data: reportsRows } = await service
+    .from("teacher_reports")
+    .select("title,body,created_at")
+    .eq("student_id", student.id)
+    .order("created_at", { ascending: false })
+    .limit(50);
+
+  const { data: recommendationRows } = await service
+    .from("recommendations")
+    .select("body,created_at")
+    .eq("student_id", student.id)
+    .order("created_at", { ascending: false })
+    .limit(50);
+
   await service.from("parent_access_codes").update({ last_used_at: new Date().toISOString() }).eq("id", access.id);
 
   return json({
@@ -222,10 +254,16 @@ Deno.serve(async (req) => {
       student_no: student.student_no,
       class_name: classRow?.name ?? null,
     },
-    finance: financeAccount ? {
-      annual_amount: financeAccount.annual_amount,
-      paid_amount: financeAccount.paid_amount,
-    } : null,
+    summons: (summonsRows ?? []).map((s) => ({
+      id: s.id,
+      call_date: s.call_date,
+      call_time: s.call_time,
+      reason: s.reason,
+      notes: s.notes,
+      acknowledged_at: s.acknowledged_at,
+    })),
+    reports: (reportsRows ?? []).map((r) => ({ title: r.title, body: r.body, created_at: r.created_at })),
+    recommendations: (recommendationRows ?? []).map((r) => ({ body: r.body, created_at: r.created_at })),
     finance_payments: (financePayments ?? []).map((p) => ({
       amount: p.amount,
       payment_date: p.payment_date,
